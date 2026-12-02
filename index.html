@@ -6703,9 +6703,16 @@ function acSearch(q){
 }
 
 /* ---------------- 药方文本解析 / 生成 ---------------- */
-var UNIT_RE='公斤|千克|毫升|g|克|kg|KG|㎏|斤|个|枚|颗|片|粒|袋|盒|支|瓶|ml|ML|丸|贴|包|条|把';
+/* 单位白名单只用于「数量 单位」被空格拆开、文本解析等场景的识别；
+   剂量输入框本身**不限定单位**，见 DOSE_RE。 */
+var UNIT_RE='公斤|千克|毫升|g|克|kg|KG|㎏|斤|个|枚|颗|片|粒|袋|盒|支|瓶|ml|ML|丸|贴|包|条|把|对|罐|卷|束|块|张|副|套|件|杯|份|根|段|截|听|桶|箱|升|L';
 var UNIT_ONLY_RE=new RegExp('^('+UNIT_RE+')$','i');
-var DOSE_RE=new RegExp('^(\\d+(?:\\.\\d+)?)('+UNIT_RE+')?$','i');
+/* 剂量（输入框用）= 数字 + 任意 1~4 字单位，不再限死 g/kg/条/盒。
+   2026-12-02 用户报「选了什么单位就按什么单位算」：草芥按「对」开方，
+   原白名单没有「对」，打了「3对」解析不出单位 → 退回 g → 单价查不到变成 0.00。
+   ⚠ 文本解析/联想仍用白名单 DOSE_TOKEN_RE，否则「999感冒灵」会被当成「999 + 单位」。 */
+var DOSE_RE=new RegExp('^(\\d+(?:\\.\\d+)?)\\s*([^\\d\\s.,，、;；]{1,4})?$','i');
+var DOSE_TOKEN_RE=new RegExp('^(\\d+(?:\\.\\d+)?)('+UNIT_RE+')?$','i');
 var GLUE_RE=new RegExp('^(.*[^\\d.])(\\d+(?:\\.\\d+)?)('+UNIT_RE+')?$','i');
 function normUnit(u){
   u=String(u||'').trim();
@@ -6725,7 +6732,7 @@ function normUnit(u){
   return u;                         /* 个/条/盒/斤 等非重量单位原样保留 */
 }
 /* CSV 导入可识别的单位（normUnit 归一后）。不在此表 → 视为「未识别到单位」，须提示用户。 */
-var KNOWN_UNITS={ g:1,kg:1,斤:1,ml:1,个:1,条:1,盒:1,包:1,瓶:1,片:1,罐:1,袋:1,支:1,粒:1,贴:1,把:1,丸:1,只:1,对:1,张:1,卷:1,块:1,束:1 };
+var KNOWN_UNITS={ g:1,kg:1,斤:1,ml:1,个:1,条:1,盒:1,包:1,瓶:1,片:1,罐:1,袋:1,支:1,粒:1,贴:1,把:1,丸:1,只:1,对:1,张:1,卷:1,块:1,束:1,副:1,套:1,件:1,杯:1,份:1,根:1,段:1,截:1,听:1,桶:1,箱:1,升:1,l:1 };
 function mkItem(name,qty,unit,zibei){
   /* du=选定的计价单位；dp=该单位对应的单价（选哪个候选就用哪个单位的价格） */
   return {name:String(name||'').trim(),qty:qty||0,unit:unit||'',zibei:!!zibei,price:null,nm0:null,zibeiTxt:'',du:'',dp:null};
@@ -6737,8 +6744,8 @@ function parseItems(txt){
   var i=0;
   while(i<toks.length){
     var t=toks[i];
-    if(DOSE_RE.test(t)){ i++; continue; }
-    var m=(i+1<toks.length)?toks[i+1].match(DOSE_RE):null;
+    if(DOSE_TOKEN_RE.test(t)){ i++; continue; }
+    var m=(i+1<toks.length)?toks[i+1].match(DOSE_TOKEN_RE):null;
     if(m){
       var uu=m[2] || '';
       /* 「紫苏叶 1 公斤」——数量与单位被空格拆成两段时，把后面那段单位也吃掉 */
@@ -7170,10 +7177,12 @@ function readCell(k){
   else{
     var m=ds.match(DOSE_RE);
     if(m){
-      var nu=normUnit(m[2]);
-      /* 剂量框里的单位改了 → 之前锁定的候选单位(du)作废，否则会出现
-         「显示 30g、却按个的价划价」这种单位与价格不对应的脏状态（2026-11-17 用户报） */
-      if(it.du && String(it.du).toLowerCase()!==String(nu).toLowerCase()){ it.du=''; it.dp=null; }
+      /* 只输入数字（如「3」）→ 沿用已选定的单位（候选里选的「对」等），没有才默认 g。
+         这样「选什么单位就按什么单位算」。 */
+      var hasU=!!m[2];
+      var nu=hasU?normUnit(m[2]):(it.du?String(it.du):'g');
+      /* 明确写了别的单位 → 之前锁定的候选单位(du)作废，避免单位与价格不对应 */
+      if(hasU && it.du && uKey(it.du)!==uKey(nu)){ it.du=''; it.dp=null; }
       it.qty=parseFloat(m[1]); it.unit=nu; it.zibei=false;
     }
   }
@@ -12923,7 +12932,7 @@ function acToken(inp){
 }
 function acTrigger(inp){
   var tk=acToken(inp), q=tk.tok.trim();
-  if(q.length<1 || DOSE_RE.test(q) || q.indexOf('自备')>=0){ acHide(); return; }
+  if(q.length<1 || DOSE_TOKEN_RE.test(q) || q.indexOf('自备')>=0){ acHide(); return; }
   var list=acSearch(q);
   if(!list.length){ acHide(); return; }
   acShow(inp,list);
@@ -12961,6 +12970,13 @@ function acAccept(idx){
     var cv0=String(d.c).trim();
     dsIn.value=/^\d+(\.\d+)?$/.test(cv0) ? (cv0+(d.u||'g')) : cv0;
     cell.classList.remove('zibei');
+  }
+  /* 剂量框里只有数字、没写单位时，按刚选中的候选单位补上
+     （用户原话：选了什么单位就按什么单位算。否则「3」会被当成 3g，选「对」也白选）。 */
+  if(dsIn){
+    var dtxt=String(dsIn.value||'').trim();
+    var dmm=dtxt.match(DOSE_RE);
+    if(dmm && !dmm[2] && d.u) dsIn.value=dmm[1]+d.u;
   }
   /* 记住用户选中的那条（单位 + 该单位的价格），后续计价按它算。
      ⚠ 不能无条件写主规格：剂量框里已有「30g」时，主单位是「个」就会记成 个 的价
