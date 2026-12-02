@@ -6703,21 +6703,36 @@ function acSearch(q){
 }
 
 /* ---------------- 药方文本解析 / 生成 ---------------- */
-var UNIT_RE='公斤|千克|毫升|g|克|kg|KG|㎏|斤|个|枚|颗|片|粒|袋|盒|支|瓶|ml|ML|丸|贴|包|条|把';
-var UNIT_ONLY_RE=new RegExp('^('+UNIT_RE+')$');
-var DOSE_RE=new RegExp('^(\\d+(?:\\.\\d+)?)('+UNIT_RE+')?$');
-var GLUE_RE=new RegExp('^(.*[^\\d.])(\\d+(?:\\.\\d+)?)('+UNIT_RE+')?$');
+/* 单位白名单只用于「数量 单位」被空格拆开、文本解析等场景的识别；
+   剂量输入框本身**不限定单位**，见 DOSE_RE。 */
+var UNIT_RE='公斤|千克|毫升|g|克|kg|KG|㎏|斤|个|枚|颗|片|粒|袋|盒|支|瓶|ml|ML|丸|贴|包|条|把|对|罐|卷|束|块|张|副|套|件|杯|份|根|段|截|听|桶|箱|升|L';
+var UNIT_ONLY_RE=new RegExp('^('+UNIT_RE+')$','i');
+/* 剂量（输入框用）= 数字 + 任意 1~4 字单位，不再限死 g/kg/条/盒。
+   2026-12-02 用户报「选了什么单位就按什么单位算」：草芥按「对」开方，
+   原白名单没有「对」，打了「3对」解析不出单位 → 退回 g → 单价查不到变成 0.00。
+   ⚠ 文本解析/联想仍用白名单 DOSE_TOKEN_RE，否则「999感冒灵」会被当成「999 + 单位」。 */
+var DOSE_RE=new RegExp('^(\\d+(?:\\.\\d+)?)\\s*([^\\d\\s.,，、;；]{1,4})?$','i');
+var DOSE_TOKEN_RE=new RegExp('^(\\d+(?:\\.\\d+)?)('+UNIT_RE+')?$','i');
+var GLUE_RE=new RegExp('^(.*[^\\d.])(\\d+(?:\\.\\d+)?)('+UNIT_RE+')?$','i');
 function normUnit(u){
-  u=String(u||'').trim().toLowerCase();
+  u=String(u||'').trim();
+  /* 全角 → 半角（中文输入法常见「Ｋｇ」「ｋｇ」「Ｇ」），再去掉空格/句点 */
+  u=u.replace(/[\uFF01-\uFF5E]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+     .replace(/[\u3000\s]+/g, '').replace(/[。．]/g, '.').toLowerCase();
+  /* 「kg/袋」「kg·包」只取前面的重量单位 */
+  if(u.indexOf('/') > 0) u = u.split('/')[0];
+  if(u.indexOf('每') === 0) u = u.slice(1);
+  u = u.replace(/[.、,;；:：]+$/, '');
   if(!u) return 'g';                 /* 无单位默认按 g */
-  if(u==='克'||u==='g'||u==='ｇ') return 'g';
-  if(u==='kg'||u==='千克'||u==='公斤'||u==='㎏') return 'kg';   /* kg/Kg/KG 与 千克/公斤 统一 */
-  if(u==='ml'||u==='毫升') return 'ml';
+  if(u==='克'||u==='g'||u==='ｇ'||u==='gram'||u==='grams') return 'g';
+  if(u==='kg'||u==='千克'||u==='公斤'||u==='㎏'||u==='kgs'||u==='kilo') return 'kg';   /* kg/Kg/KG 与 千克/公斤 统一 */
+  if(u==='ml'||u==='毫升'||u==='cc') return 'ml';
   if(u==='枚'||u==='颗'||u==='只') return '个';   /* 枚/颗/只 = 个（否则「红枣5枚」会被当成自备、数量丢失） */
+  if(u==='市斤') return '斤';
   return u;                         /* 个/条/盒/斤 等非重量单位原样保留 */
 }
 /* CSV 导入可识别的单位（normUnit 归一后）。不在此表 → 视为「未识别到单位」，须提示用户。 */
-var KNOWN_UNITS={ g:1,kg:1,斤:1,ml:1,个:1,条:1,盒:1,包:1,瓶:1,片:1,罐:1,袋:1,支:1,粒:1,贴:1,把:1,丸:1,只:1,对:1,张:1,卷:1,块:1,束:1 };
+var KNOWN_UNITS={ g:1,kg:1,斤:1,ml:1,个:1,条:1,盒:1,包:1,瓶:1,片:1,罐:1,袋:1,支:1,粒:1,贴:1,把:1,丸:1,只:1,对:1,张:1,卷:1,块:1,束:1,副:1,套:1,件:1,杯:1,份:1,根:1,段:1,截:1,听:1,桶:1,箱:1,升:1,l:1 };
 function mkItem(name,qty,unit,zibei){
   /* du=选定的计价单位；dp=该单位对应的单价（选哪个候选就用哪个单位的价格） */
   return {name:String(name||'').trim(),qty:qty||0,unit:unit||'',zibei:!!zibei,price:null,nm0:null,zibeiTxt:'',du:'',dp:null};
@@ -6729,8 +6744,8 @@ function parseItems(txt){
   var i=0;
   while(i<toks.length){
     var t=toks[i];
-    if(DOSE_RE.test(t)){ i++; continue; }
-    var m=(i+1<toks.length)?toks[i+1].match(DOSE_RE):null;
+    if(DOSE_TOKEN_RE.test(t)){ i++; continue; }
+    var m=(i+1<toks.length)?toks[i+1].match(DOSE_TOKEN_RE):null;
     if(m){
       var uu=m[2] || '';
       /* 「紫苏叶 1 公斤」——数量与单位被空格拆成两段时，把后面那段单位也吃掉 */
@@ -7162,10 +7177,12 @@ function readCell(k){
   else{
     var m=ds.match(DOSE_RE);
     if(m){
-      var nu=normUnit(m[2]);
-      /* 剂量框里的单位改了 → 之前锁定的候选单位(du)作废，否则会出现
-         「显示 30g、却按个的价划价」这种单位与价格不对应的脏状态（2026-11-17 用户报） */
-      if(it.du && String(it.du).toLowerCase()!==String(nu).toLowerCase()){ it.du=''; it.dp=null; }
+      /* 只输入数字（如「3」）→ 沿用已选定的单位（候选里选的「对」等），没有才默认 g。
+         这样「选什么单位就按什么单位算」。 */
+      var hasU=!!m[2];
+      var nu=hasU?normUnit(m[2]):(it.du?String(it.du):'g');
+      /* 明确写了别的单位 → 之前锁定的候选单位(du)作废，避免单位与价格不对应 */
+      if(hasU && it.du && uKey(it.du)!==uKey(nu)){ it.du=''; it.dp=null; }
       it.qty=parseFloat(m[1]); it.unit=nu; it.zibei=false;
     }
   }
@@ -12915,7 +12932,7 @@ function acToken(inp){
 }
 function acTrigger(inp){
   var tk=acToken(inp), q=tk.tok.trim();
-  if(q.length<1 || DOSE_RE.test(q) || q.indexOf('自备')>=0){ acHide(); return; }
+  if(q.length<1 || DOSE_TOKEN_RE.test(q) || q.indexOf('自备')>=0){ acHide(); return; }
   var list=acSearch(q);
   if(!list.length){ acHide(); return; }
   acShow(inp,list);
@@ -12953,6 +12970,13 @@ function acAccept(idx){
     var cv0=String(d.c).trim();
     dsIn.value=/^\d+(\.\d+)?$/.test(cv0) ? (cv0+(d.u||'g')) : cv0;
     cell.classList.remove('zibei');
+  }
+  /* 剂量框里只有数字、没写单位时，按刚选中的候选单位补上
+     （用户原话：选了什么单位就按什么单位算。否则「3」会被当成 3g，选「对」也白选）。 */
+  if(dsIn){
+    var dtxt=String(dsIn.value||'').trim();
+    var dmm=dtxt.match(DOSE_RE);
+    if(dmm && !dmm[2] && d.u) dsIn.value=dmm[1]+d.u;
   }
   /* 记住用户选中的那条（单位 + 该单位的价格），后续计价按它算。
      ⚠ 不能无条件写主规格：剂量框里已有「30g」时，主单位是「个」就会记成 个 的价
@@ -15177,25 +15201,30 @@ var WPlan = (function(){
       + '</div>'
       + '</div>';
   }
-  /* 该药材的可选单位：仓库主单位 + 多单位子规格 */
+  /* 该药材的可选单位：g / kg（通用重量单位，永远可选）+ 仓库主单位 + 多单位子规格。
+     ⚠ 以前只列药库里已有的规格，导致 Excel 里写 kg 的行打开下拉只有 g，
+       一选就被改成 g（把 kg 价当 g 价用）。 */
   function unitOptionsFor(name){
     var out = [], seen = {}, all = findDrugAll(name) || [], i, j;
+    function add(u){ u = String(u || '').trim(); if(u && !seen[u]){ seen[u] = 1; out.push(u); } }
+    add('g'); add('kg');
     for(i=0;i<all.length;i++){
       var d = all[i], u = String(d.u || 'g');
-      if(u && !seen[u]){ seen[u] = 1; out.push(u); }
+      add(u);
       var sp = (typeof dmSpecsOf === 'function') ? dmSpecsOf(d) : [];
       for(j=1;j<sp.length;j++){
         var su = String(sp[j].unit || '');
         if(su && !seen[su] && !specDeleted(name, su)){ seen[su] = 1; out.push(su); }
       }
     }
-    if(!out.length){ out = ['g', 'kg']; }
     return out;
   }
   function rowHTML(bid, i, it){
     var amt = amountOf(it);
-    /* 单位备选 = 该药材在仓库里实际存在的规格（主单位 + 多单位子规格） */
+    /* 单位备选 = 药库规格 + g/kg；当前单位必须在列表里（否则下拉会把现有值顶掉） */
     var uOpts = unitOptionsFor(it.name);
+    var curU = String(it.unit || it.du || 'g');
+    if(uOpts.indexOf(curU) < 0) uOpts = uOpts.concat([curU]);
     var unitCell = '<input class="wp-unit-in" data-ddoptions="' + esc(JSON.stringify(uOpts)) + '" value="' + esc(it.unit || it.du || 'g') + '" title="单位（只列出该药材已有规格）" onchange="WPlan.setUnit(\'' + bid + '\',' + i + ',this.value)">';
     /* 输入框内部右侧的标签（绝对定位）：先煎等脚注 + 匹配到的仓库标准药 */
     var hasStd = !!(it.disp && it.name);
@@ -17075,11 +17104,16 @@ var WPlan = (function(){
       for(var key in idx){ for(var m=0;m<arguments.length;m++){ if(idx.hasOwnProperty(key) && key.indexOf(arguments[m]) >= 0) return idx[key]; } }
       return -1;
     }
-    var cn, cq, cu, cr, extras = [];
+    var cn, cq, cu, cr, extras = [], headUnit = '';
     if(head){
       cn = col('药名','名称','品名','药材','药品');
       cq = col('数量','克数','重量','剂量','克','量');
       cu = col('单位','规格');
+      /* 表头本身就写了单位，如「数量(Kg)」「重量（公斤）」：整列按这个单位读 */
+      if(cq >= 0){
+        var hm = String(head[cq] || '').match(/[（(]\s*([^）)]+)\s*[）)]/);
+        if(hm){ var hu = normUnit(hm[1]); if(KNOWN_UNITS[hu]) headUnit = hu; }
+      }
       if(cn < 0) cn = 0;                    /* 有表头但没认到药名列：退回第一列 */
       cr = col('备注','说明');
       /* 已知列之外的「是否加虫包 / 先来 / 签名…」：除签名等身份列外，值转成备注 */
@@ -17104,7 +17138,7 @@ var WPlan = (function(){
       var im = raw.match(/^([0-9]*\.?[0-9]+)\s*([^\d\s]+)$/);
       if(im){ qv = parseFloat(im[1]); if(!rawU) rawU = im[2]; }
       /** 单位识别不区分大小写（kg/Kg/KG → kg，g/G → g，千克/公斤 → kg）；识别不到要提示，不静默处理 */
-      var u = rawU ? normUnit(rawU) : '';
+      var u = rawU ? normUnit(rawU) : (headUnit || '');
       if(!u || !KNOWN_UNITS[u]) miss.push('第 ' + (r + 2) + ' 行 ' + nm0 + (rawU ? '（' + rawU + '）' : '（未填单位）'));
       /* 特殊列 → 备注：是否加虫包=是 → 加虫包；先来=先来 → 先来 */
       var notes = [], ei, hv, hdv;
@@ -17124,6 +17158,7 @@ var WPlan = (function(){
       var price = d ? priceForUnit(std, guest, u || 'g') : null;
       out.push({
         orig: nm0, qty: qv, unit: u || 'g', sfx: sp.sfx || '',
+        unitMissing: !u,                     /* 表格里没读到单位 → 预览里明确提示，别静默按 g */
         std: std, autoStd: std, autoHow: d ? mk2.how : 'none', drug: d, price: price, ok: !!d,
         how: d ? mk2.how : 'none', rm: uniq.join('，')
       });
@@ -17139,6 +17174,12 @@ var WPlan = (function(){
   }
   /* 预览表格：绿=已匹配，红=未匹配。每行都能下拉换药：
      选中即确定该行药品，单价随之重算；与自动匹配结果不同时记作手动指定（确认后存别名）。 */
+  /* 导入预览「单位」下拉的备选：g / kg + 药库规格 + 表格里这一行原本的单位 */
+  function impUnitOpts(r){
+    var out = unitOptionsFor(r.std || r.orig), u = String(r.unit || '').trim();
+    if(u && out.indexOf(u) < 0) out = out.concat([u]);
+    return out;
+  }
   function impRender(){
     var body = document.getElementById(_imp.inline ? 'wpTextMatchBody' : 'wpImportBody');
     var sum = document.getElementById(_imp.inline ? 'wpTextMatchSum' : 'wpImportSum');
@@ -17156,16 +17197,19 @@ var WPlan = (function(){
         + '<td>' + esc(r.orig) + '</td>'
         + '<td>' + stdCell + '</td>'
         + '<td class="imp-qty-cell"><input class="imp-qty" type="text" inputmode="decimal" autocomplete="off" value="' + esc(r.qty == null ? '' : String(r.qty)) + '" oninput="WPlan.impEditQty(' + i + ',this.value)"></td>'
-        + '<td><input class="imp-unit" data-ddoptions="' + esc(JSON.stringify(unitOptionsFor(r.std || r.orig))) + '" value="' + esc(r.unit) + '" onchange="WPlan.impEditUnit(' + i + ',this.value)"></td>'
+        + '<td><input class="imp-unit" data-ddoptions="' + esc(JSON.stringify(impUnitOpts(r))) + '" value="' + esc(r.unit) + '" onchange="WPlan.impEditUnit(' + i + ',this.value)"></td>'
         + '<td class="num">' + pr + '</td>'
         + '<td>' + (r.rm ? esc(r.rm) : '') + '</td>'
         + '<td class="imp-del"><button class="imp-minus" type="button" title="从识别列表移除这一行" onmousedown="return false" onclick="WPlan.impDelRow(' + i + ')"><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><line x1="1.5" y1="6" x2="10.5" y2="6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></td>'
         + '</tr>';
     }
     body.innerHTML = h || '<tr><td colspan="7" class="imp-empty">没有可导入的药名行</td></tr>';
+    var noUnit = 0;
+    for(i=0;i<rows.length;i++){ if(rows[i].unitMissing) noUnit++; }
     if(sum){
       sum.innerHTML = '共 <b>' + rows.length + '</b> 行 · 已匹配 <b class="ok">' + hits + '</b> 行 · 未匹配 <b class="bad">' + (rows.length - hits) + '</b> 行'
-        + '（药名可直接输入药名/拼音搜索，选中的药即为该行确定药品）';
+        + '（药名可直接输入药名/拼音搜索，选中的药即为该行确定药品）'
+        + (noUnit ? '<br><span style="color:#c0392b;font-weight:600">⚠ 有 ' + noUnit + ' 行没在表格里读到单位（已按 g）——请检查「单位」列，或直接在下面每行的单位格里改掉。</span>' : '');
     }
   }
   /* 每行药名格：输入即检索，备选浮层与日常打单完全一致（#wpAc / .wp-ac） */
@@ -17348,8 +17392,13 @@ var WPlan = (function(){
     for(i = 1; i <= 30; i++){ if(map['xl/worksheets/sheet' + i + '.xml']){ ws = map['xl/worksheets/sheet' + i + '.xml']; break; } }
     if(!ws) throw new Error('xlsx 里没有找到工作表');
     var sstP = map['xl/sharedStrings.xml'] ? unzipEntry(buf, map['xl/sharedStrings.xml']) : Promise.resolve('');
-    return Promise.all([sstP, unzipEntry(buf, ws)]).then(function(arr){
+    var styP = map['xl/styles.xml'] ? unzipEntry(buf, map['xl/styles.xml']) : Promise.resolve('');
+    return Promise.all([sstP, unzipEntry(buf, ws), styP]).then(function(arr){
       var dp = new DOMParser();
+      /* 单元格「数字格式」里可能写着单位（如 0"Kg"、#,##0.0"公斤"）：
+         Excel 里看着是 20Kg，但值只是数字 20。这里把单位抽出来补回数值，
+         否则导入会当成没有单位、默认按 g。 */
+      var cellUnit = fmtUnitsOf(dp, arr[2]);
       var sst = [], sdoc = dp.parseFromString(arr[0] || '<x/>', 'application/xml');
       var si = sdoc.getElementsByTagName('si'), k, t2;
       for(k = 0; k < si.length; k++){
@@ -17369,6 +17418,12 @@ var WPlan = (function(){
           if(ty === 's'){ v = sst[parseInt(vel ? vel.textContent : '', 10)] || ''; }
           else if(ty === 'inlineStr'){ var it = cell.getElementsByTagName('t')[0]; v = it ? (it.textContent || '') : ''; }
           else v = vel ? (vel.textContent || '') : '';
+          /* 数值单元格 + 数字格式里带单位 → 拼成「20Kg」，让单位识别能吃到 */
+          if(v !== '' && ty !== 's' && ty !== 'inlineStr'){
+            var sIdx = parseInt(cell.getAttribute('s') || '0', 10) || 0;
+            var fu = cellUnit[sIdx] || '';
+            if(fu && /^-?\d+(?:\.\d+)?$/.test(String(v).trim())) v = String(v).trim() + fu;
+          }
           row[ci] = v;
         }
         grid.push(row);
@@ -17376,6 +17431,45 @@ var WPlan = (function(){
       return gridToCsv(grid);
     });
   }
+  /* 从数字格式里抽单位：0"Kg" / #,##0.0"公斤" / 0.0kg */
+  function fmtUnitOf(code){
+    if(!code) return '';
+    var cands = [], m, re = /"([^"]*)"/g;
+    while((m = re.exec(code))){ cands.push(m[1]); }
+    var tail = String(code).replace(/"[^"]*"/g, '').match(/(公斤|千克|毫升|kg|g|克|斤|ml|个|枚|颗|片|粒|袋|盒|瓶|支|包|丸|贴|条|把|只|对|张|卷|块|束)\s*$/i);
+    if(tail) cands.push(tail[1]);
+    for(var c = 0; c < cands.length; c++){
+      var u = String(cands[c] || '').trim();
+      if(u && /^(公斤|千克|毫升|kg|g|克|斤|ml|个|枚|颗|片|粒|袋|盒|瓶|支|包|丸|贴|条|把|只|对|张|卷|块|束)$/i.test(u)) return u;
+    }
+    return '';
+  }
+  /* 从 xl/styles.xml 里抽出「每个单元格样式对应的单位」：
+     Excel 的 0"Kg" / #,##0.0"公斤" 这类数字格式，显示时有单位、值里没有。
+     返回 { 样式下标: 单位 }，取不到就返回空对象。 */
+  function fmtUnitsOf(dp, stylesXml){
+    var out = {};
+    try{
+      if(!stylesXml) return out;
+      var doc = dp.parseFromString(stylesXml, 'application/xml');
+      var nf = doc.getElementsByTagName('numFmt'), codes = {}, i;
+      for(i = 0; i < nf.length; i++){
+        var id = String(nf[i].getAttribute('numFmtId') || '');
+        if(id) codes[id] = String(nf[i].getAttribute('formatCode') || '');
+      }
+      var builtin = { 9: '0%', 10: '0.00%', 14: 'yyyy-mm-dd', 22: 'm/d/yyyy' };
+      var xfs = doc.getElementsByTagName('cellXfs')[0];
+      var xf = xfs ? xfs.getElementsByTagName('xf') : [];
+      for(i = 0; i < xf.length; i++){
+        var fid = String(xf[i].getAttribute('numFmtId') || '0');
+        var code = codes[fid] || builtin[fid] || '';
+        var u = fmtUnitOf(code);
+        if(u) out[i] = u;
+      }
+    }catch(e){ return {}; }
+    return out;
+  }
+
   function onExcelFile(fi){
     var f = fi.files && fi.files[0]; fi.value = ''; if(!f) return;
     readBuf(f, function(buf){
