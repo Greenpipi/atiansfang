@@ -3302,6 +3302,13 @@ body{ --navw:0px; }
 .wp-hist-row .meta b{ color:var(--neutral-title); }
 .wp-hist-row .chk{ flex:0 0 auto; width:16px; height:16px; cursor:pointer; }
 /* 药方复用：卡片式列表 + 悬浮预览 */
+.wp-reuse-search{ margin:-4px 0 12px; }
+.wp-reuse-search input{
+  width:100%; box-sizing:border-box; height:34px; padding:0 12px;
+  border:1px solid var(--neutral-3); border-radius:var(--r-md);
+  background:var(--n-white); color:var(--neutral-title); font-size:13px;
+}
+.wp-reuse-search input:focus{ outline:none; border-color:var(--pri); box-shadow:0 0 0 3px var(--pri-soft); }
 .wp-reuse-tabs{ display:flex; gap:6px; margin-bottom:12px; }
 .wp-reuse-tabs button{ min-height:30px; padding:4px 16px; border-radius:var(--r-pill); border:1px solid var(--neutral-3); background:var(--n-white); color:var(--neutral-6); font-size:13px; cursor:pointer; }
 .wp-reuse-tabs button.on{ background:#111!important; border-color:#111!important; color:#fff!important; font-weight:700; }
@@ -16473,7 +16480,7 @@ var WPlan = (function(){
   }
 
   /* ---- 药方复用：历史药方 + 常用方，卡片列表（可勾选多张） ---- */
-  var _prevNos = [], _prevBid = null, _reuseTab = 'c', _prevSel = [], _reuseDose = {}, _prevSelCopy = [], _reuseGuest = '';
+  var _prevNos = [], _prevBid = null, _reuseTab = 'c', _prevSel = [], _reuseDose = {}, _prevSelCopy = [], _reuseGuest = '', _reuseQ = '';
   function findRx(no){
     var all = allRx();
     for(var i=0;i<all.length;i++){ if(all[i].no === no) return all[i]; }
@@ -16496,6 +16503,7 @@ var WPlan = (function(){
     updateHistFoot();
   }
   function reuseTab(t){ _reuseTab = t === 'c' ? 'c' : 'h'; renderReuse(); }
+  function reuseSearch(v){ _reuseQ = String(v == null ? '' : v); renderReuse(); }
   function itemsStats(items){
     var g = 0, per = 0, allKg = true, has = false, i;
     if(!Array.isArray(items)) items = [];
@@ -16533,7 +16541,7 @@ var WPlan = (function(){
              doses:reuseDoseGet('c',id,n(c.doses)||1), date:'', tm:'', no:'', guest:c.guest||'' };
   }
   function openHistory(bid){
-    _tgt = bid; _prevBid = bid; _prevNos = []; _prevSel = []; _reuseDose = {}; _reuseTab = 'c';
+    _tgt = bid; _prevBid = bid; _prevNos = []; _prevSel = []; _reuseDose = {}; _reuseTab = 'c'; _reuseQ = '';
     var o = curOrder();
     var body = document.getElementById('wpHistBody');
     /* 先把弹窗打开：即使下面渲染数据出错，也能看到提示，而不是「点了没反应」 */
@@ -16557,11 +16565,17 @@ var WPlan = (function(){
   }
   function renderReuse(){
     var body = document.getElementById('wpHistBody'); if(!body) return;
+    var wasFocus = !!(document.activeElement && document.activeElement.id === 'wpReuseSearch');
     var guest = _reuseGuest || '';
+    var q = String(_reuseQ || '').toLowerCase();
+    function hit(){ for(var z=0;z<arguments.length;z++){ var s=String(arguments[z]||'').toLowerCase(); if(s && s.indexOf(q)>=0) return true; } return false; }
     var h = '<div class="wp-reuse-tabs">'
       + '<button class="' + (_reuseTab === 'c' ? 'on' : '') + '" type="button" onclick="WPlan.reuseTab(\'c\')">常用方</button>'
       + '<button class="' + (_reuseTab === 'h' ? 'on' : '') + '" type="button" onclick="WPlan.reuseTab(\'h\')">历史药方</button>'
-      + '</div>';
+      + '</div>'
+      + '<div class="wp-reuse-search"><input id="wpReuseSearch" type="text" autocomplete="off"'
+      + ' placeholder="搜索：药名 / 客人 / 日期 / 单号" value="' + esc(_reuseQ) + '"'
+      + ' oninput="WPlan.reuseSearch(this.value)"></div>';
     if(!guest){
       h += '<div class="wp-empty" style="text-align:left;padding:8px 2px 10px">'
         + '这张单还没填「客人 / 医生」，下面先列出<b>全部</b>记录；填好客人后会只显示他自己的。'
@@ -16570,8 +16584,16 @@ var WPlan = (function(){
     var list = [];
     if(_reuseTab === 'h'){
       list = guest ? doctorRxs(guest)
-                   : allRx().map(function(r){ return { dt:r.dt || '', tm:r.tm || '', name:r.n || '', no:r.no || '', fy:r.fy || '' }; }).slice(0, 80);
-      if(!list.length) h += '<div class="wp-empty">' + (guest ? '该客人暂无历史药方' : '暂无历史药方') + '</div>';
+                   : allRx().map(function(r){ return { dt:r.dt || '', tm:r.tm || '', name:r.n || '', no:r.no || '', fy:r.fy || '' }; }).slice(0, 300);
+      if(q){
+        list = list.filter(function(r){
+          var f = formulaOf('h', r.no);
+          if(!f) return false;
+          var names = f.items.map(function(it){ return it && it.name; }).join(' ');
+          return hit(f.title, names, f.guest, r.name, f.date, f.no, r.no);
+        });
+      }
+      if(!list.length) h += '<div class="wp-empty">' + (q ? '没有匹配的历史药方' : (guest ? '该客人暂无历史药方' : '暂无历史药方')) + '</div>';
       for(var i=0;i<list.length;i++){
         var r = list[i], rx = findRx(r.no); if(!rx) continue;
         var f = formulaOf('h', r.no); if(!f) continue;
@@ -16588,8 +16610,16 @@ var WPlan = (function(){
       }
     } else {
       var cfs = guest ? ((typeof gstCfFor === 'function') ? gstCfFor(guest) : [])
-                      : ((typeof GST_CF !== 'undefined' && Array.isArray(GST_CF)) ? GST_CF.slice(0, 80) : []);
-      if(!cfs.length) h += '<div class="wp-empty">' + (guest ? '该客人暂无常用方' : '暂无常用方') + '</div>';
+                      : ((typeof GST_CF !== 'undefined' && Array.isArray(GST_CF)) ? GST_CF.slice(0, 300) : []);
+      if(q){
+        cfs = cfs.filter(function(c){
+          var fc = formulaOf('c', c.id || '');
+          if(!fc) return false;
+          var names = fc.items.map(function(it){ return it && it.name; }).join(' ');
+          return hit(fc.title, names, c.guest, c.name);
+        });
+      }
+      if(!cfs.length) h += '<div class="wp-empty">' + (q ? '没有匹配的常用方' : (guest ? '该客人暂无常用方' : '暂无常用方')) + '</div>';
       for(var j=0;j<cfs.length;j++){
         var c = cfs[j], id = c.id || '';
         var fc = formulaOf('c', id); if(!fc) continue;
@@ -16606,6 +16636,11 @@ var WPlan = (function(){
       }
     }
     body.innerHTML = h;
+    /* 搜索时保持输入框焦点与光标位置（否则每敲一个字就丢焦点） */
+    if(wasFocus){
+      var si = document.getElementById('wpReuseSearch');
+      if(si){ try{ si.focus(); si.setSelectionRange(si.value.length, si.value.length); }catch(e){} }
+    }
     updateHistFoot();
   }
   function reuseHover(el, t, id){
@@ -17586,7 +17621,7 @@ var WPlan = (function(){
     setItemName: setItemName, delItem: delItem, addItems: addItems,
     toggleUnit: toggleUnit, setUnit: setUnit,
     openHistory: openHistory, bringHistory: bringHistory,
-    reuseTab: reuseTab, reuseToggle: reuseToggle, reuseDoseSet: reuseDoseSet, reuseOne: reuseOne,
+    reuseTab: reuseTab, reuseSearch: reuseSearch, reuseToggle: reuseToggle, reuseDoseSet: reuseDoseSet, reuseOne: reuseOne,
     reuseHover: reuseHover, reuseLeave: reuseLeave, openReusePreview: openReusePreview,
     getPrevSel: getPrevSel, openPreview: openPreview, confirmPreview: confirmPreview,
     openText: openText, doText: doText, openBlockRemark: openBlockRemark, growNote: growNote, saveBlockRemark: saveBlockRemark,
