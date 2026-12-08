@@ -16473,7 +16473,7 @@ var WPlan = (function(){
   }
 
   /* ---- 药方复用：历史药方 + 常用方，卡片列表（可勾选多张） ---- */
-  var _prevNos = [], _prevBid = null, _reuseTab = 'c', _prevSel = [], _reuseDose = {}, _prevSelCopy = [];
+  var _prevNos = [], _prevBid = null, _reuseTab = 'c', _prevSel = [], _reuseDose = {}, _prevSelCopy = [], _reuseGuest = '';
   function findRx(no){
     var all = allRx();
     for(var i=0;i<all.length;i++){ if(all[i].no === no) return all[i]; }
@@ -16539,11 +16539,14 @@ var WPlan = (function(){
     /* 先把弹窗打开：即使下面渲染数据出错，也能看到提示，而不是「点了没反应」 */
     openModal('wpHistModal');
     if(!o){ if(body) body.innerHTML = '<div class="wp-empty">请先打开一张计划单</div>'; return; }
-    if(!String(o.guest || '').trim()){
-      if(body) body.innerHTML = '<div class="wp-empty">请先在上方选择客人 / 医生，再来复用历史药方</div>';
-      updateHistFoot();
-      return;
+    /* 客人名有可能是刚输入还没提交（o.guest 为空但输入框里有值），这里兜一下 */
+    var gv = String(o.guest || '').trim();
+    if(!gv){
+      var gi = document.getElementById('wpGuest');
+      gv = String((gi && gi.value) || '').trim();
+      if(gv){ o.guest = gv; saveDebounced(); }
     }
+    _reuseGuest = gv;
     try{
       renderReuse();
     }catch(e){
@@ -16554,15 +16557,21 @@ var WPlan = (function(){
   }
   function renderReuse(){
     var body = document.getElementById('wpHistBody'); if(!body) return;
-    var guest = curGuest();
+    var guest = _reuseGuest || '';
     var h = '<div class="wp-reuse-tabs">'
       + '<button class="' + (_reuseTab === 'c' ? 'on' : '') + '" type="button" onclick="WPlan.reuseTab(\'c\')">常用方</button>'
       + '<button class="' + (_reuseTab === 'h' ? 'on' : '') + '" type="button" onclick="WPlan.reuseTab(\'h\')">历史药方</button>'
       + '</div>';
+    if(!guest){
+      h += '<div class="wp-empty" style="text-align:left;padding:8px 2px 10px">'
+        + '这张单还没填「客人 / 医生」，下面先列出<b>全部</b>记录；填好客人后会只显示他自己的。'
+        + '</div>';
+    }
     var list = [];
     if(_reuseTab === 'h'){
-      list = doctorRxs(guest);
-      if(!list.length) h += '<div class="wp-empty">该客人暂无历史药方</div>';
+      list = guest ? doctorRxs(guest)
+                   : allRx().map(function(r){ return { dt:r.dt || '', tm:r.tm || '', name:r.n || '', no:r.no || '', fy:r.fy || '' }; }).slice(0, 80);
+      if(!list.length) h += '<div class="wp-empty">' + (guest ? '该客人暂无历史药方' : '暂无历史药方') + '</div>';
       for(var i=0;i<list.length;i++){
         var r = list[i], rx = findRx(r.no); if(!rx) continue;
         var f = formulaOf('h', r.no); if(!f) continue;
@@ -16570,7 +16579,7 @@ var WPlan = (function(){
         h += '<div class="wp-reuse-card" onmouseenter="WPlan.reuseHover(this,\'h\',\'' + esc(r.no) + '\')" onmouseleave="WPlan.reuseLeave()">'
           + '<input class="chk" type="checkbox" ' + (inReuseSel('h', r.no) ? 'checked' : '') + ' onchange="WPlan.reuseToggle(\'h\',\'' + esc(r.no) + '\',this.checked)">'
           + '<div class="wp-reuse-main"><div class="wp-reuse-title">' + esc(f.title) + '</div>'
-          + '<div class="wp-reuse-meta">' + esc(f.date) + ' ' + esc(f.tm || '') + ' ｜ 单付 ' + st.w + st.wu + ' ｜ <b>¥' + money(st.per) + '</b> ｜ ' + (rx.fy ? '已发' : '未发') + '</div></div>'
+          + '<div class="wp-reuse-meta">' + (guest ? '' : esc(f.guest || r.name || '') + ' ｜ ') + esc(f.date) + ' ' + esc(f.tm || '') + ' ｜ 单付 ' + st.w + st.wu + ' ｜ <b>¥' + money(st.per) + '</b> ｜ ' + (rx.fy ? '已发' : '未发') + '</div></div>'
           + '<label class="wp-reuse-dose">付数<input type="number" min="1" step="1" value="' + f.doses + '" oninput="WPlan.reuseDoseSet(\'h\',\'' + esc(r.no) + '\',this.value)"></label>'
           + '<div class="wp-reuse-acts">'
           + '<button class="btn sm" type="button" onclick="WPlan.reuseOne(\'h\',\'' + esc(r.no) + '\',false)">复用</button>'
@@ -16578,8 +16587,9 @@ var WPlan = (function(){
           + '</div></div>';
       }
     } else {
-      var cfs = (typeof gstCfFor === 'function') ? gstCfFor(guest) : [];
-      if(!cfs.length) h += '<div class="wp-empty">该客人暂无常用方</div>';
+      var cfs = guest ? ((typeof gstCfFor === 'function') ? gstCfFor(guest) : [])
+                      : ((typeof GST_CF !== 'undefined' && Array.isArray(GST_CF)) ? GST_CF.slice(0, 80) : []);
+      if(!cfs.length) h += '<div class="wp-empty">' + (guest ? '该客人暂无常用方' : '暂无常用方') + '</div>';
       for(var j=0;j<cfs.length;j++){
         var c = cfs[j], id = c.id || '';
         var fc = formulaOf('c', id); if(!fc) continue;
@@ -16587,7 +16597,7 @@ var WPlan = (function(){
         h += '<div class="wp-reuse-card" onmouseenter="WPlan.reuseHover(this,\'c\',\'' + esc(id) + '\')" onmouseleave="WPlan.reuseLeave()">'
           + '<input class="chk" type="checkbox" ' + (inReuseSel('c', id) ? 'checked' : '') + ' onchange="WPlan.reuseToggle(\'c\',\'' + esc(id) + '\',this.checked)">'
           + '<div class="wp-reuse-main"><div class="wp-reuse-title">' + esc(fc.title) + '</div>'
-          + '<div class="wp-reuse-meta">常用方 ｜ 单付 ' + sc.w + sc.wu + ' ｜ <b>¥' + money(sc.per) + '</b></div></div>'
+          + '<div class="wp-reuse-meta">' + (guest ? '' : esc(c.guest || '未填客人') + ' ｜ ') + '常用方 ｜ 单付 ' + sc.w + sc.wu + ' ｜ <b>¥' + money(sc.per) + '</b></div></div>'
           + '<label class="wp-reuse-dose">付数<input type="number" min="1" step="1" value="' + fc.doses + '" oninput="WPlan.reuseDoseSet(\'c\',\'' + esc(id) + '\',this.value)"></label>'
           + '<div class="wp-reuse-acts">'
           + '<button class="btn sm" type="button" onclick="WPlan.reuseOne(\'c\',\'' + esc(id) + '\',false)">复用</button>'
