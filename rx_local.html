@@ -16482,7 +16482,7 @@ var WPlan = (function(){
   }
 
   /* ---- 药方复用：历史药方 + 常用方，卡片列表（可勾选多张） ---- */
-  var _prevNos = [], _prevBid = null, _reuseTab = 'c', _prevSel = [], _reuseDose = {}, _prevSelCopy = [], _reuseGuest = '', _reuseQ = '';
+  var _prevNos = [], _prevBid = null, _reuseTab = 'c', _prevSel = [], _reuseDose = {}, _prevSelCopy = [], _reuseGuest = '', _reuseQ = '', _reuseComposing = false;
   function findRx(no){
     var all = allRx();
     for(var i=0;i<all.length;i++){ if(all[i].no === no) return all[i]; }
@@ -16505,7 +16505,12 @@ var WPlan = (function(){
     updateHistFoot();
   }
   function reuseTab(t){ _reuseTab = t === 'c' ? 'c' : 'h'; renderReuse(); }
-  function reuseSearch(v){ _reuseQ = String(v == null ? '' : v); renderReuse(); }
+  /* 搜索框：输入法（拼音/五笔等）组合期间不要重绘，否则会打断中文输入、只能留下英文字母 */
+  function reuseSearch(v){
+    _reuseQ = String(v == null ? '' : v);
+    if(_reuseComposing) return;
+    renderReuse();
+  }
   function itemsStats(items){
     var g = 0, per = 0, allKg = true, has = false, i;
     if(!Array.isArray(items)) items = [];
@@ -16600,9 +16605,8 @@ var WPlan = (function(){
       + '<button class="' + (_reuseTab === 'c' ? 'on' : '') + '" type="button" onclick="WPlan.reuseTab(\'c\')">常用方</button>'
       + '<button class="' + (_reuseTab === 'h' ? 'on' : '') + '" type="button" onclick="WPlan.reuseTab(\'h\')">历史药方</button>'
       + '</div>'
-      + '<div class="wp-reuse-search"><input id="wpReuseSearch" type="text" autocomplete="off"'
-      + ' placeholder="搜索：药名 / 拼音 / 客人 / 日期 / 单号（如 dg、danggui）" value="' + esc(_reuseQ) + '"'
-      + ' oninput="WPlan.reuseSearch(this.value)"></div>';
+      + '<div class="wp-reuse-search"><input id="wpReuseSearch" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"'
+      + ' placeholder="搜索：药名 / 拼音 / 客人 / 日期 / 单号（如 dg、danggui）" value="' + esc(_reuseQ) + '"></div>';
     if(!guest){
       h += '<div class="wp-empty" style="text-align:left;padding:8px 2px 10px">'
         + '这张单还没填「客人 / 医生」，下面先列出<b>全部</b>记录；填好客人后会只显示他自己的。'
@@ -16663,10 +16667,19 @@ var WPlan = (function(){
       }
     }
     body.innerHTML = h;
-    /* 搜索时保持输入框焦点与光标位置（否则每敲一个字就丢焦点） */
-    if(wasFocus){
-      var si = document.getElementById('wpReuseSearch');
-      if(si){ try{ si.focus(); si.setSelectionRange(si.value.length, si.value.length); }catch(e){} }
+    /* 搜索框：输入法组合（拼音输入中文）期间不能重绘，否则输入会被打断、只剩英文字母。
+       用 addEventListener 绑定，兼容各浏览器与内嵌 WebView。 */
+    var si = document.getElementById('wpReuseSearch');
+    if(si){
+      si.addEventListener('input', function(ev){ if(ev && ev.isComposing) return; reuseSearch(this.value); });
+      si.addEventListener('compositionstart', function(){ _reuseComposing = true; });
+      si.addEventListener('compositionend', function(){
+        _reuseComposing = false;
+        _reuseQ = String(this.value == null ? '' : this.value);
+        renderReuse();
+      });
+      /* 搜索时保持输入框焦点与光标位置（否则每敲一个字就丢焦点） */
+      if(wasFocus){ try{ si.focus(); si.setSelectionRange(si.value.length, si.value.length); }catch(e){} }
     }
     updateHistFoot();
   }
