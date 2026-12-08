@@ -7729,13 +7729,15 @@ function gstCfForGuest(guest){
 }
 function gstCfId(){ return 'CF'+Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
 function gstCfFor(guest){
+  var src = (typeof GST_CF !== 'undefined' && Array.isArray(GST_CF)) ? GST_CF : [];
   var out=[];
-  for(var i=0;i<GST_CF.length;i++){ if(GST_CF[i] && GST_CF[i].guest===guest) out.push(GST_CF[i]); }
+  for(var i=0;i<src.length;i++){ if(src[i] && src[i].guest===guest) out.push(src[i]); }
   out.sort(function(a,b){ return String(b.createdAt||'').localeCompare(String(a.createdAt||'')); });
   return out;
 }
 function gstCfFind(id){
-  for(var i=0;i<GST_CF.length;i++){ if(GST_CF[i] && GST_CF[i].id===id) return GST_CF[i]; }
+  var src = (typeof GST_CF !== 'undefined' && Array.isArray(GST_CF)) ? GST_CF : [];
+  for(var i=0;i<src.length;i++){ if(src[i] && src[i].id===id) return src[i]; }
   return null;
 }
 function gstItemAmt(it){
@@ -16496,8 +16498,9 @@ var WPlan = (function(){
   function reuseTab(t){ _reuseTab = t === 'c' ? 'c' : 'h'; renderReuse(); }
   function itemsStats(items){
     var g = 0, per = 0, allKg = true, has = false, i;
-    for(i=0;i<(items||[]).length;i++){
-      var it = items[i]; if(!it || it.zibei) continue;
+    if(!Array.isArray(items)) items = [];
+    for(i=0;i<items.length;i++){
+      var it = items[i]; if(!it || typeof it !== 'object' || it.zibei) continue;
       var u = String(it.du || it.unit || 'g').toLowerCase();
       if(u === 'kg' || u === 'g'){ has = true; if(u !== 'kg') allKg = false; g += n(it.qty) * (u === 'kg' ? 1000 : 1); }
       per += n(it.price) * n(it.qty);
@@ -16525,16 +16528,29 @@ var WPlan = (function(){
     }
     var c = (typeof gstCfFind === 'function') ? gstCfFind(id) : null;
     if(!c) return null;
-    var items = (c.items && c.items.length) ? JSON.parse(JSON.stringify(c.items)) : [];
+    var items = Array.isArray(c.items) ? JSON.parse(JSON.stringify(c.items)) : [];
     return { t:'c', id:id, title:c.name || '常用方', items:items,
              doses:reuseDoseGet('c',id,n(c.doses)||1), date:'', tm:'', no:'', guest:c.guest||'' };
   }
   function openHistory(bid){
     _tgt = bid; _prevBid = bid; _prevNos = []; _prevSel = []; _reuseDose = {}; _reuseTab = 'c';
     var o = curOrder();
-    if(!o || !o.guest){ toastErr('请先在上方选择客人 / 医生'); return; }
-    renderReuse();
+    var body = document.getElementById('wpHistBody');
+    /* 先把弹窗打开：即使下面渲染数据出错，也能看到提示，而不是「点了没反应」 */
     openModal('wpHistModal');
+    if(!o){ if(body) body.innerHTML = '<div class="wp-empty">请先打开一张计划单</div>'; return; }
+    if(!String(o.guest || '').trim()){
+      if(body) body.innerHTML = '<div class="wp-empty">请先在上方选择客人 / 医生，再来复用历史药方</div>';
+      updateHistFoot();
+      return;
+    }
+    try{
+      renderReuse();
+    }catch(e){
+      console.error('药方复用渲染失败:', e);
+      if(body) body.innerHTML = '<div class="wp-empty">药方复用加载失败：' + esc((e && e.message) || e) + '</div>';
+      updateHistFoot();
+    }
   }
   function renderReuse(){
     var body = document.getElementById('wpHistBody'); if(!body) return;
