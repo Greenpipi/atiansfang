@@ -4178,7 +4178,7 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
         </div>
         <div class="plsum">
           <span id="plCount">中药共 0 味</span>
-          <span>总重量：<b id="plWeight">0</b>g</span>
+          <span id="plWeightWrap">总重量：<b id="plWeight">0</b><span id="plWeightU">g</span></span>
           <span class="spacer"></span>
           <span class="plt">合计：<b id="plTotal">0.00</b></span>
         </div>
@@ -7443,24 +7443,56 @@ function recalc(){
   syncRecordSoon();
 }
 
+/* 按各行单位合计重量（2026-12-09 用户要求）：
+   · 重量类单位（克/g、kg、斤）统一折算成克累计，斤 = 500g；
+   · 若全部是同一个重量单位，就直接按该单位合计（全是斤就显示「60 斤」，不再硬套克）；
+   · 个/盒/对/条…等非重量单位不计入重量（不能把个数当克数），
+     单独统计味数，用于在合计处注明「不含 X 味按「个」计」。 */
+function weightSumInfo(L, times){
+  times = (times>0)?times:1;
+  var sums={g:0,kg:0,'斤':0}, grams=0, wCnt=0, sameU='', sameOk=true;
+  var others={}, otherKeys=[], otherCnt=0, i;
+  for(i=0;i<(L||[]).length;i++){
+    var it=L[i]; if(!it||it.zibei) continue;
+    var q=n(it.qty); if(!(q>0)) continue;
+    var u=uKey(it.unit||'g');                 /* 克/g、公斤/kg 归一 */
+    if(u==='g'||u==='kg'||u==='斤'){
+      wCnt++;
+      grams += q*(u==='kg'?1000:(u==='斤'?500:1))*times;
+      sums[u]+=q*times;
+      var disp=(u==='g'?'克':u);
+      if(!sameU) sameU=disp; else if(sameU!==disp) sameOk=false;
+    }else{
+      otherCnt++;
+      var ou=String(it.unit||'').trim()||'g';
+      if(others[ou]==null){ others[ou]=1; otherKeys.push(ou); } else others[ou]++;
+    }
+  }
+  var val=grams, unit='克';
+  if(wCnt && sameOk){
+    unit=sameU;
+    val=(sameU==='克')?sums.g:(sameU==='kg'?sums.kg:sums['斤']);
+  }
+  var parts=[];
+  for(i=0;i<otherKeys.length;i++) parts.push(others[otherKeys[i]]+' 味按「'+otherKeys[i]+'」计');
+  return { v:Math.round(val*100)/100, u:unit, g:Math.round(grams),
+           wCnt:wCnt, otherCnt:otherCnt, note:otherCnt?('不含 '+parts.join('、')):'' };
+}
 /* ---------------- 价格清单 ---------------- */
 function renderPriceList(){
   if(!priced){
     $('plBody').innerHTML='<tr><td colspan="5" class="pl-empty">点下方「自动划价」，此处显示药品列表与价格</td></tr>';
     $('plCount').textContent='中药共 0 味'; $('plWeight').textContent='0'; $('plTotal').textContent='0.00';
+    if($('plWeightU')) $('plWeightU').textContent='g';
     $('plState').textContent='';
     return;
   }
-  var h='', cnt=0, wt=0, tot=0, L=filledItems();
+  var h='', cnt=0, tot=0, L=filledItems();
   for(var k=0;k<L.length;k++){
     var it=L[k], i=items.indexOf(it), d=findDrug(it.name);
     var p=it.zibei?0:priceOf(it);
     var amt=it.zibei?0:(p==null?0:p*n(it.qty));
-    if(!it.zibei){
-      cnt++;
-      var u=String(it.unit||'').toLowerCase();
-      if(u==='g'||u==='') wt+=n(it.qty); else if(u==='kg') wt+=n(it.qty)*1000; else if(u==='斤') wt+=n(it.qty)*500;   /* 1斤=500g */
-    }
+    if(!it.zibei) cnt++;
     tot+=amt;
     /* 无价的药：单价与金额都显示灰色「无价」，让用户一眼看出是哪几味没配价
        （2026-10-07 16:55 用户要求。原来是空白，看不出是没价还是渲染漏了）。
@@ -7477,7 +7509,10 @@ function renderPriceList(){
   }
   $('plBody').innerHTML=h||'<tr><td colspan="5" style="padding:12px;color:#999">处方为空</td></tr>';
   $('plCount').textContent='中药共 '+cnt+' 味';
-  $('plWeight').textContent=Math.round(wt);
+  var wi=weightSumInfo(L);
+  $('plWeight').textContent=wi.v;
+  if($('plWeightU')) $('plWeightU').textContent=wi.u;
+  var wrap=$('plWeightWrap'); if(wrap) wrap.title=wi.note||'';
   $('plTotal').textContent=money(tot);
   var noCnt=L.filter(function(x){ return !x.zibei && priceOf(x)==null; }).length;
   $('plState').textContent = noCnt ? ('已划价 · '+noCnt+' 味无价') : '已划价 · 单价可改';
@@ -11353,15 +11388,13 @@ function fallbackDownload(blob){
   toastErr('浏览器不支持直接复制图片，已改为下载 PNG，请手动发送');
 }
 function priceListStats(){
-  var cnt=0, wt=0, tot=0, L=filledItems();
+  var cnt=0, tot=0, L=filledItems();
   for(var i=0;i<L.length;i++){
     var it=L[i]; if(it.zibei) continue;
     cnt++;
-    var u=String(it.unit||'').toLowerCase();
-    if(u==='g'||u==='') wt+=n(it.qty); else if(u==='kg') wt+=n(it.qty)*1000;
     var p=priceOf(it); tot+=(p==null?0:p*n(it.qty));
   }
-  return {cnt:cnt,wt:Math.round(wt),tot:tot};
+  return {cnt:cnt, wt:weightSumInfo(L).g, tot:tot};
 }
 
 /* 清单单位显示：g/克 → 克（表格里用中文字），其余单位原样 */
@@ -11381,21 +11414,14 @@ function listSheetHTML(){
     +'<span>日期：'+esc($('fDate').value||today())+'</span>'
     +'<span>共 '+j+' 剂</span></div>';
 
-  /* 逐行金额与总重量累加 —— 底部汇总直接由这些数算出来，不再抄处方的横线格式 */
-  var rows='', sumAmt=0, sumWt=0, sumQty=0, cnt=0;
+  /* 逐行金额累加；总重量在循环后用 weightSumInfo 按单位口径统一算 */
+  var rows='', sumAmt=0, cnt=0;
   for(var i=0;i<L.length;i++){
     var it=L[i], p=it.zibei?0:priceOf(it);
     var amt1=(it.zibei||p==null)?0:p*n(it.qty);      /* 单剂金额 */
     var amt=amt1*j;                                  /* 本方总金额 = 单剂 × 剂数 */
-    var wt=0;
-    if(!it.zibei){
-      cnt++;
-      var u=String(it.unit||'').toLowerCase();
-      if(u==='g'||u==='') wt=n(it.qty)*j;
-      else if(u==='kg')  wt=n(it.qty)*1000*j;
-      if(u==='g'||u===''||u==='kg') sumQty+=n(it.qty);
-    }
-    sumAmt+=amt; sumWt+=wt;
+    if(!it.zibei) cnt++;
+    sumAmt+=amt;
     rows+='<tr><td style="text-align:left">'+esc(it.name)+(it.zibei?'（自备）':'')+'</td>'
       +'<td style="text-align:center">'+(it.zibei?'':(+it.qty))+'</td>'
       +'<td style="text-align:center">'+esc(listUnit(it))+'</td>'
@@ -11403,7 +11429,10 @@ function listSheetHTML(){
       +'<td style="text-align:center">'+(it.zibei?'':e3(amt))+'</td></tr>';
   }
 
-  /* 汇总行：数量按单位合并只显一次（默认 g），金额/重量都是各行相加 */
+  var wi=weightSumInfo(L, j);
+
+  /* 汇总行：总重量按各行单位口径合计（全斤就按斤，混合重量单位折克），
+     非重量单位（个/盒/对…）不计入，并在括号里注明「不含…」。 */
   var extra=[];
   if(processFee())  extra.push(['加工费用', money(processFee())]);
   if(daijianFee())  extra.push(['代煎费', money(daijianFee())]);
@@ -11414,11 +11443,11 @@ function listSheetHTML(){
 
   var tfoot='<tfoot>'
     +'<tr class="lssum"><td style="text-align:left">合计</td>'
-    +'<td style="text-align:center">'+e3(Math.round(sumQty*100)/100)+'</td>'
-    +'<td style="text-align:center">克</td><td></td>'
+    +'<td style="text-align:center">'+e3(wi.v)+'</td>'
+    +'<td style="text-align:center">'+esc(wi.u)+'</td><td></td>'
     +'<td style="text-align:center">'+e3(Math.round(sumAmt*1000)/1000)+' 元</td></tr>'
     +'<tr class="lssum"><td style="text-align:left">总重量</td>'
-    +'<td colspan="4" style="text-align:center">'+Math.round(sumWt)+' 克　（共 '+j+' 剂）</td></tr>';
+    +'<td colspan="4" style="text-align:center">'+e3(wi.v)+' '+esc(wi.u)+'　（共 '+j+' 剂'+(wi.note?'；'+esc(wi.note):'')+'）</td></tr>';
   for(var k=0;k<extra.length;k++){
     tfoot+='<tr class="lssum"><td style="text-align:left">'+extra[k][0]+'</td>'
       +'<td colspan="4" style="text-align:right;padding-right:14px">'+extra[k][1]+' 元</td></tr>';
@@ -11437,7 +11466,7 @@ function listSheetHTML(){
   if(note){
     tbl+='<div style="margin-top:6px;font-size:12px">备注：'+esc(note)+'</div>';
   }
-  return {html:head+tbl, w:Math.round(sumWt), cnt:cnt,
+  return {html:head+tbl, w:wi.g, cnt:cnt,
           amount:Math.round(sumAmt*100)/100};
 }
 /* 清单专用样式（快照与打印共用） */
