@@ -4424,7 +4424,7 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
               </div>
               <div class="wp-text-meta">
                 <label>标题<input id="wpTextTitle" class="wp-in" placeholder="自动识别，可修改"></label>
-                <label>付数<input id="wpTextDoses" class="wp-in" type="number" min="1" step="1" value="1"></label>
+                <label>付数<input id="wpTextDoses" class="wp-in" type="number" min="0.1" step="0.1" value="1"></label>
               </div>
               <!-- 识别后在本弹窗下方直接出现匹配确认，确认后才导入 -->
               <div class="wp-text-match" id="wpTextMatch" style="display:none">
@@ -5354,7 +5354,7 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
     <div class="body">
       <div class="gst-form gst-form-dlg">
         <div class="gst-f"><label>方名 *</label><input id="gstCfName" placeholder="如 四物汤 / 祛湿茶"></div>
-        <div class="gst-f"><label>付数 *</label><input id="gstCfDoses" class="num" type="number" min="1" step="1" value="1"></div>
+        <div class="gst-f"><label>付数 *</label><input id="gstCfDoses" class="num" type="number" min="0.1" step="0.1" value="1"></div>
         <div class="gst-f gst-full"><label>药方内容 *</label><textarea id="gstCfItems" rows="8" placeholder="例如：桂枝 10g 白芍 10g 甘草 5g（空格或换行分隔，自动带出单价）"></textarea>
           <div class="gst-hint" id="gstCfHint">保存后可在「常用方」中一键复用，自动跳转到药方打印页。</div>
         </div>
@@ -8241,7 +8241,8 @@ var Guest=(function(){
     if(!GUEST_CUR){ toastErr('请先选择客户'); return; }
     var nm=String($('gstCfName').value||'').trim();
     if(!nm){ toastErr('请填写方名'); $('gstCfName').focus(); return; }
-    var doses=Math.max(1, Math.round(n($('gstCfDoses') ? $('gstCfDoses').value : 1)||1));
+    var _dv = n($('gstCfDoses') ? $('gstCfDoses').value : 1);
+    var doses = _dv > 0 ? (Math.round(_dv * 100) / 100) : 1;
     var items=gstBuildItems(String($('gstCfItems').value||''), GUEST_CUR);
     if(!items.length){ toastErr('药方内容没有识别到药材，请按「药名 克数」填写'); $('gstCfItems').focus(); return; }
     var now=nowStr();
@@ -8847,7 +8848,7 @@ var StatPage=(function(){
 
   /* 一张处方的金额拆解 */
   function compute(r){
-    var j=Math.max(1, Math.round(n(r.j)||1));
+    var j=(n(r.j)>0)?(Math.round(n(r.j)*100)/100):1;
     var per;
     if(r.f!=null && String(r.f)!=='') per=n(r.f);
     else { var d=statParseDet(r.m); per=d?d.per:0; }
@@ -14654,14 +14655,14 @@ var WPlan = (function(){
     if(!o) return;
     o.blocks = Array.isArray(o.blocks) ? o.blocks : [];
     if(o.dish == null) o.dish = '';
-    if(!(n(o.doses) >= 1)) o.doses = n(o.blocks[0] && o.blocks[0].doses) || 1;
+    if(!(n(o.doses) > 0)) o.doses = n(o.blocks[0] && o.blocks[0].doses) || 1;
     if(o.saveCommon == null) o.saveCommon = false;
     if(o.commonId == null) o.commonId = '';
     if(o.paid == null) o.paid = '';
     for(var i=0;i<o.blocks.length;i++){
       var b = o.blocks[i];
       if(!b.items) b.items = [];
-      if(!(n(b.doses) >= 1)) b.doses = o.doses;
+      if(!(n(b.doses) > 0)) b.doses = o.doses;
       if(b.date == null) b.date = '';
       if(b.ship == null) b.ship = '';
       if(b.ship === '同城配送') b.ship = '快递配送';      /* 旧数据：同城配送已改名为快递配送 */
@@ -14836,7 +14837,11 @@ var WPlan = (function(){
   function mkFromParsed(it, guest){
     if(it.zibei) return { name: it.name, qty: 0, unit: '', du: '', price: 0, manual: false, zibei: true, sfx: '' };
     var sp = splitSfx(it.name);
-    var it2 = mk(sp.nm, guest, it.qty, it.unit);
+    /* 历史复用：原方怎么写就怎么带回来 —— 单位（如 kg）和数量都不换算，
+       单价按该单位取（元/kg 会由元/g 换算），保证 0.6 付 × kg 数量正确 */
+    var u = normUnit((it.unit == null || it.unit === '') ? 'g' : it.unit) || 'g';
+    var it2 = { name: sp.nm, qty: n(it.qty), unit: u, du: u,
+                price: priceForUnit(sp.nm, guest, u), manual: false, zibei: false };
     it2.sfx = sp.sfx;
     return it2;
   }
@@ -15190,7 +15195,7 @@ var WPlan = (function(){
       + '<button class="wp-fold" type="button" title="折叠 / 展开该小订单" onclick="WPlan.toggleFold(\'' + b.id + '\')"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 4.2 L6 8 L9.8 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
       + '<input class="wp-block-title" value="' + esc(b.title || '') + '" oninput="WPlan.setBlockTitle(\'' + b.id + '\',this.value)">'
       + (b.retail ? '<span class="wp-retail-tag" title="按目录零售价计价，不并入该客人的专属价">零售价</span>' : '')
-      + '<span class="wp-dose">付数 <input class="wp-dose-in" type="number" min="1" step="1" value="' + (n(b.doses) || 1) + '" oninput="WPlan.setDoses(\'' + b.id + '\',this.value)"></span>'
+      + '<span class="wp-dose">付数 <input class="wp-dose-in" type="number" min="0.1" step="0.1" value="' + (n(b.doses) || 1) + '" oninput="WPlan.setDoses(\'' + b.id + '\',this.value)"></span>'
       + '<label class="wp-bi">日期 <input class="bi-in cal-input" type="text" readonly data-cal-mode="day" data-date="' + esc(bd) + '" value="' + esc(bd) + '" placeholder="选择日期" onchange="WPlan.setBlockDate(\'' + b.id + '\',this.value)"></label>'
       + '<label class="wp-bi">配送 <select class="bi-in" onchange="WPlan.setBlockShip(\'' + b.id + '\',this.value)">' + shipOptions(b.ship) + '</select></label>'
       + '<label class="wp-bi wp-ship-fee" id="wpShipFee-' + b.id + '"' + (b.ship === '快递配送' ? '' : ' style="display:none"') + '>快递费 <input class="bi-in" type="number" min="0" step="0.01" value="' + (n(b.shipFee) > 0 ? money(n(b.shipFee)) : '') + '" placeholder="0" oninput="WPlan.setBlockShipFee(\'' + b.id + '\',this.value)"></label>'
@@ -16376,7 +16381,8 @@ var WPlan = (function(){
   }
   function setDoses(bid, v){
     var b = blockById(bid); if(!b) return;
-    b.doses = Math.max(1, Math.round(n(v) || 1));
+    var x = n(v);
+    b.doses = x > 0 ? (Math.round(x * 100) / 100) : 1;
     saveDebounced(); recount(); renderFoot();
   }
   /* 去掉药名末尾「（当前单位）」后缀，得到基础药名（安全：只剥当前单位，避免误伤 姜半夏（旱）等变体名） */
@@ -16496,8 +16502,16 @@ var WPlan = (function(){
   }
   function rkey(t, id){ return t + ':' + id; }
   function inReuseSel(t, id){ return _prevSel.indexOf(rkey(t, id)) >= 0; }
-  function reuseDoseSet(t, id, v){ _reuseDose[rkey(t,id)] = Math.max(1, Math.round(n(v) || 1)); }
-  function reuseDoseGet(t, id, def){ return _reuseDose[rkey(t,id)] || Math.max(1, Math.round(n(def) || 1)); }
+  /* 付数允许小数（如 0.6 付）：数量按付数倍率体现在打印/导出里 */
+  function reuseDoseSet(t, id, v){
+    var x = n(v);
+    _reuseDose[rkey(t,id)] = x > 0 ? (Math.round(x * 100) / 100) : 1;
+  }
+  function reuseDoseGet(t, id, def){
+    var k = rkey(t,id);
+    if(_reuseDose[k] != null) return _reuseDose[k] > 0 ? _reuseDose[k] : 1;
+    var d = n(def); return d > 0 ? d : 1;
+  }
   function reuseToggle(t, id, on){
     var k = rkey(t, id);
     _prevSel = _prevSel.filter(function(x){ return x !== k; });
@@ -16633,7 +16647,7 @@ var WPlan = (function(){
           + '<input class="chk" type="checkbox" ' + (inReuseSel('h', r.no) ? 'checked' : '') + ' onchange="WPlan.reuseToggle(\'h\',\'' + esc(r.no) + '\',this.checked)">'
           + '<div class="wp-reuse-main"><div class="wp-reuse-title">' + esc(f.title) + '</div>'
           + '<div class="wp-reuse-meta">' + (guest ? '' : esc(f.guest || r.name || '') + ' ｜ ') + esc(f.date) + ' ' + esc(f.tm || '') + ' ｜ 单付 ' + st.w + st.wu + ' ｜ <b>¥' + money(st.per) + '</b> ｜ ' + (rx.fy ? '已发' : '未发') + '</div></div>'
-          + '<label class="wp-reuse-dose">付数<input type="number" min="1" step="1" value="' + f.doses + '" oninput="WPlan.reuseDoseSet(\'h\',\'' + esc(r.no) + '\',this.value)"></label>'
+          + '<label class="wp-reuse-dose">付数<input type="number" min="0.1" step="0.1" value="' + f.doses + '" oninput="WPlan.reuseDoseSet(\'h\',\'' + esc(r.no) + '\',this.value)"></label>'
           + '<div class="wp-reuse-acts">'
           + '<button class="btn sm" type="button" onclick="WPlan.reuseOne(\'h\',\'' + esc(r.no) + '\',false)">复用</button>'
           + '<button class="btn sm" type="button" onclick="WPlan.reuseOne(\'h\',\'' + esc(r.no) + '\',true)">编辑</button>'
@@ -16659,7 +16673,7 @@ var WPlan = (function(){
           + '<input class="chk" type="checkbox" ' + (inReuseSel('c', id) ? 'checked' : '') + ' onchange="WPlan.reuseToggle(\'c\',\'' + esc(id) + '\',this.checked)">'
           + '<div class="wp-reuse-main"><div class="wp-reuse-title">' + esc(fc.title) + '</div>'
           + '<div class="wp-reuse-meta">' + (guest ? '' : esc(c.guest || '未填客人') + ' ｜ ') + '常用方 ｜ 单付 ' + sc.w + sc.wu + ' ｜ <b>¥' + money(sc.per) + '</b></div></div>'
-          + '<label class="wp-reuse-dose">付数<input type="number" min="1" step="1" value="' + fc.doses + '" oninput="WPlan.reuseDoseSet(\'c\',\'' + esc(id) + '\',this.value)"></label>'
+          + '<label class="wp-reuse-dose">付数<input type="number" min="0.1" step="0.1" value="' + fc.doses + '" oninput="WPlan.reuseDoseSet(\'c\',\'' + esc(id) + '\',this.value)"></label>'
           + '<div class="wp-reuse-acts">'
           + '<button class="btn sm" type="button" onclick="WPlan.reuseOne(\'c\',\'' + esc(id) + '\',false)">复用</button>'
           + '<button class="btn sm" type="button" onclick="WPlan.reuseOne(\'c\',\'' + esc(id) + '\',true)">编辑</button>'
@@ -17439,7 +17453,7 @@ var WPlan = (function(){
         var ti = document.getElementById('wpTextTitle');
         var dz = document.getElementById('wpTextDoses');
         if(ti && String(ti.value || '').trim()) b.title = String(ti.value).trim();
-        if(dz && n(dz.value) > 0) b.doses = Math.max(1, Math.round(n(dz.value)));
+        if(dz && n(dz.value) > 0) b.doses = Math.round(n(dz.value) * 100) / 100;
         b.source = 'text';
       }
     }
