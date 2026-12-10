@@ -265,9 +265,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--pri);box-shadow:0 0 0
 .ctxmenu .mi.danger:hover{background:#d33;color:#fff}
 .ctxmenu .sep{height:1px;background:#e2e0d9;margin:3px 0}
 .ctxmenu .mi .kk{margin-left:auto;opacity:.6;font-size:11px}
-/* 打印态：整页高度铺满 A5 横版（210×148mm，8mm 边距 → 内容高 132mm），
-   药味在上、费用区贴底。留 8mm 余量防止溢出到第二页。 */
-#printArea .rxs{min-height:124mm}
+/* 打印态：竖版处方内容（132×194mm），横放纸时由 .rxrot 整体旋转 90° 输出 */
+#printArea .rxs{min-height:186mm}
 #printArea .rxgrid{flex:1 1 auto;align-content:start}
 #printArea .cell .nm,#printArea .cell .ds,#printArea .cell .sfx{
   border:none;background:transparent;padding:0;
@@ -11074,27 +11073,38 @@ function agentHtmlPrint(printer, pw, ph, mm, innerHtml, css){
   return agentPrintPdf({printer:printer, pw:pw, ph:ph, mm:mm, html:html, dry:0});
 }
 
-/* 静默打 A5 横版（210×148）：处方笺横向出纸，纸张横放打印机 */
+/* ---- A5 横纸 + 竖版内容旋转 90°（用户 2026-12-10 确认）----
+   页面 210×148mm（8mm 边距 → 内容区 194×132），竖版处方按 132×194mm
+   原样渲染后顺时针旋转 90° 铺满横纸；出纸后把纸转回来就是正常竖版。 */
+function rxRotCSS(scope){
+  var s=scope?scope+' ':'';
+  return s+'.rxrot{position:relative;width:194mm;height:132mm}'
+    +s+'.rxrot>div{position:absolute;top:0;left:0;width:132mm;height:194mm;'
+    +'transform:translateX(194mm) rotate(90deg);transform-origin:top left}'
+    +s+'.rxrot .rxs{height:100%;min-height:0}';
+}
+function rxRotHTML(html){ return '<div class="rxrot"><div>'+html+'</div></div>'; }
+
+/* 静默打 A5 横纸（210×148）：竖版处方旋转 90° 出纸 */
 function printA5Silent(){
   var pw=210, ph=148, mm=8;
-  /* 横版宽度翻倍，药味网格由 3 列改为 4 列，单行可容纳更多药味、避免页数变多 */
-  var css=rxLayoutCSS()+'.rxgrid{grid-template-columns:repeat(4,1fr)}';
-  return agentHtmlPrint(agentPrinterA5(), pw, ph, mm, sheetHTML(), css)
+  var css=rxLayoutCSS()+rxRotCSS('');
+  return agentHtmlPrint(agentPrinterA5(), pw, ph, mm, rxRotHTML(sheetHTML()), css)
     .then(function(){ toast('已打印'); });
 }
 /* 静默打小票 */
 function printRx(){
   if(!filledCount()){ toastErr('处方为空，无法打印'); return; }
   try{ RX_STORE.setItem('rx_last_print','a5'); }catch(e){}
-  /* 浏览器打印兜底：A5 横版（210×148mm），药味 4 列 */
+  /* 浏览器打印兜底：A5 横纸（210×148mm），竖版处方旋转 90° */
   var RX_PAPER='210mm 148mm';
-  var RX_LAND_CSS='#printArea .rxgrid{grid-template-columns:repeat(4,1fr)}';
+  var RX_ROT_CSS=rxRotCSS('#printArea');
   function silent(){
     toast('正在打印…');
     printA5Silent().catch(function(e){
       AGENT_ON=false;
       toastErr('打印助手失败：'+e.message+'（已改用浏览器打印）');
-      setTimeout(function(){ doPrint(sheetHTML(), RX_PAPER, 8, RX_LAND_CSS); }, 1500);
+      setTimeout(function(){ doPrint(rxRotHTML(sheetHTML()), RX_PAPER, 8, RX_ROT_CSS); }, 1500);
     });
   }
   if(AGENT_ON){ silent(); return; }
@@ -11105,7 +11115,7 @@ function printRx(){
     agentTips();
     if(ok){ silent(); return; }
     toastErr('打印助手没在运行：请先双击桌面「启动打印助手」；这次已改用浏览器打印窗口');
-    doPrint(sheetHTML(), RX_PAPER, 8, RX_LAND_CSS);
+    doPrint(rxRotHTML(sheetHTML()), RX_PAPER, 8, RX_ROT_CSS);
   });
 }
 
