@@ -11073,19 +11073,19 @@ function agentHtmlPrint(printer, pw, ph, mm, innerHtml, css){
   return agentPrintPdf({printer:printer, pw:pw, ph:ph, mm:mm, html:html, dry:0});
 }
 
-/* ---- A5 横纸 + 竖版内容旋转 90°（用户 2026-12-10 确认）----
+/* ---- A5 横纸 + 竖版内容左旋转 90°（用户 2026-12-10 确认）----
    页面 210×148mm（8mm 边距 → 内容区 194×132），竖版处方按 132×194mm
-   原样渲染后顺时针旋转 90° 铺满横纸；出纸后把纸转回来就是正常竖版。 */
+   原样渲染后逆时针（左）旋转 90° 铺满横纸；出纸后把纸转回来就是正常竖版。 */
 function rxRotCSS(scope){
   var s=scope?scope+' ':'';
   return s+'.rxrot{position:relative;width:194mm;height:132mm}'
     +s+'.rxrot>div{position:absolute;top:0;left:0;width:132mm;height:194mm;'
-    +'transform:translateX(194mm) rotate(90deg);transform-origin:top left}'
+    +'transform:translateY(132mm) rotate(-90deg);transform-origin:top left}'
     +s+'.rxrot .rxs{height:100%;min-height:0}';
 }
 function rxRotHTML(html){ return '<div class="rxrot"><div>'+html+'</div></div>'; }
 
-/* 静默打 A5 横纸（210×148）：竖版处方旋转 90° 出纸 */
+/* 静默打 A5 横纸（210×148）：竖版处方左旋转 90° 出纸 */
 function printA5Silent(){
   var pw=210, ph=148, mm=8;
   var css=rxLayoutCSS()+rxRotCSS('');
