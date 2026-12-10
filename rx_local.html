@@ -5407,15 +5407,6 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
       <section class="set-sec">
         <div class="set-hd"><span class="set-t">静默打印</span><span class="set-hint">直接出纸，不弹打印窗口</span></div>
         <div class="set-row">
-          <label class="set-lb">处方纸张</label>
-          <select id="setPaperMode" class="set-in set-sel">
-            <option value="land_rotL">A5 横纸 · 竖版内容左转90°</option>
-            <option value="land_rotR">A5 横纸 · 竖版内容右转90°</option>
-            <option value="portrait">A5 竖版（148×210）</option>
-            <option value="land">A5 横版（内容横排 210×148）</option>
-          </select>
-        </div>
-        <div class="set-row">
           <label class="set-lb">A5 打印机</label>
           <select id="setPrinterA5" class="set-in set-sel"></select>
         </div>
@@ -5424,6 +5415,11 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
           <button type="button" class="mini" id="agentRetry" onclick="agentPing().then(agentTips)">重新检测</button>
           <br>需先双击桌面「启动打印助手」。若一直「未运行」：确认助手窗口开着；浏览器若弹出「访问本地网络」请选允许。
           助手没运行时会自动改用浏览器打印窗口。</div>
+      </section>
+
+      <section class="set-sec">
+        <div class="set-hd"><span class="set-t">打印预览</span><span class="set-hint">A5 横纸（210×148），实际出纸与这里一致</span></div>
+        <div class="set-prev" id="setPrev"><span class="sp-muted">打开设置时生成…</span></div>
       </section>
 
       <!-- 后缀管理：日常药方打印的「后缀」快捷框与候选里的后缀变体都读这一份 -->
@@ -5564,6 +5560,12 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
 .set-ck{display:inline-flex;align-items:center;gap:7px;cursor:pointer;
   font-size:var(--fs-cap);color:var(--neutral-6)}
 .set-note{font-size:11px;line-height:1.75;color:var(--neutral-4);margin-top:8px}
+.set-prev{display:flex;align-items:center;justify-content:center;min-height:140px;
+  padding:12px;background:var(--neutral-1);border:1px solid var(--neutral-2);
+  border-radius:var(--radius-item)}
+.set-prev img{width:100%;max-width:460px;height:auto;display:block;background:#fff;
+  box-shadow:0 3px 14px rgba(0,0,0,.16)}
+.set-prev .sp-muted{font-size:12px;color:var(--neutral-4)}
 .set-sfxlist{display:flex;flex-direction:column;gap:8px}
 .set-sfxrow{display:flex;align-items:center;gap:8px}
 .set-sfxrow input{height:34px;box-sizing:border-box;
@@ -11082,17 +11084,13 @@ function agentHtmlPrint(printer, pw, ph, mm, innerHtml, css){
   return agentPrintPdf({printer:printer, pw:pw, ph:ph, mm:mm, html:html, dry:0});
 }
 
-/* ---- 处方打印纸张方式（设置面板可调，存 SET.paperMode）----
-   portrait   A5 竖版 148×210，内容原样
-   land_rotL  A5 横纸 210×148，竖版内容左旋转 90°
-   land_rotR  A5 横纸 210×148，竖版内容右旋转 90°
-   land       A5 横版 210×148，内容横排（药味 4 列）
-   ⚠ 横纸三种模式不再用 CSS transform 排版：旋转在 canvas 里把整页做成一张图，
+/* ---- 处方打印纸张方式 ----
+   固定为「A5 横纸 210×148，竖版内容左旋转 90°」，不再开放设置项。
+   设置面板里直接显示打印预览，所见即所得。
+   ⚠ 不用 CSS transform 排版：旋转在 canvas 里把整页做成一张图，
      打印时只是把图贴到纸上，彻底避开浏览器/助手分页把内容拆页、裁掉的问题。 */
 function rxPaperCfg(){
-  var m=SET.paperMode||'land_rotL';
-  if(m!=='portrait'&&m!=='land_rotL'&&m!=='land_rotR'&&m!=='land') m='land_rotL';
-  return {mode:m, pw:(m==='portrait'?148:210), ph:(m==='portrait'?210:148)};
+  return {mode:'land_rotL', pw:210, ph:148};
 }
 /* 纸张内容按 96dpi 对应：竖版 500×735（132×194mm），横版 735×500 */
 function rxPageSize(c){
@@ -11139,6 +11137,19 @@ function rxPageHTML(url){
   return '<div style="width:210mm;height:148mm;position:relative;overflow:hidden">'
     +'<img src="'+url+'" style="position:absolute;left:8mm;top:8mm;width:194mm;height:132mm;display:block">'
     +'</div>';
+}
+/* 设置里的打印预览：与实际打印用同一张整页图，所见即所得 */
+function renderSetPreview(){
+  var box=$('setPrev'); if(!box) return;
+  if(!filledCount()){ box.innerHTML='<span class="sp-muted">处方为空：先在处方笺里录入药味再预览</span>'; return; }
+  box.innerHTML='<span class="sp-muted">正在生成预览…</span>';
+  buildRxPageImage(rxPaperCfg()).then(function(url){
+    var b=$('setPrev'); if(!b) return;
+    b.innerHTML='<img src="'+url+'" alt="打印预览">';
+  }).catch(function(e){
+    var b=$('setPrev'); if(!b) return;
+    b.innerHTML='<span class="sp-muted">预览生成失败：'+esc(e.message)+'</span>';
+  });
 }
 
 /* 静默打印处方：竖版原样走 HTML；横纸走整页图，保证单页、不裁内容 */
@@ -13236,7 +13247,6 @@ function loadSet(){
   try{ SET=JSON.parse(RX_STORE.getItem(LS_SET)||'{}'); }catch(e){ SET={}; }
   SET.clinic=SET.clinic||''; SET.doctor=SET.doctor||''; SET.rate=SET.rate||1.5;
   SET.paper=SET.paper||'A5 portrait';
-  SET.paperMode=SET.paperMode||'land_rotL';
   if(SET.rcptLh==null||!(n(SET.rcptLh)>0)) SET.rcptLh=1;
   if(SET.rcptBold===undefined) SET.rcptBold=false;
   if(SET.rxFs==null||!(n(SET.rxFs)>0)) SET.rxFs=14;
@@ -13300,7 +13310,6 @@ function openSettings(){
   if(typeof applySheetFont==='function') applySheetFont();
   fillPrinterSelects();
   $('setPrinterA5').value=SET.printerA5||'HP LaserJet 1020';
-  $('setPaperMode').value=SET.paperMode||'land_rotL';
   var ag=$('agentState'); if(ag) ag.textContent=AGENT_ON?'已连接（点打印直接出纸）':'未运行（会改用打印窗口）';
   $('setShowPrice').checked=SET.showPrice!==false; $('setShowClinic').checked=!!SET.showClinic;
   refreshStorageStat();
@@ -13308,6 +13317,7 @@ function openSettings(){
   /* 后缀管理：每次打开都以已保存的清单为准（编辑副本，取消不影响） */
   _setSfx=SFX_ITEMS.map(function(o){ return {n:o.n, py:o.py}; });
   renderSetSfx(); bindSetSfx();
+  renderSetPreview();
   $('mSet').classList.add('on');
 }
 function bind(){
@@ -13315,7 +13325,6 @@ function bind(){
   $('setSave').onclick=function(){
     SET.rcptFs=$('setRcptFs').value.trim();
     SET.printerA5=$('setPrinterA5').value||'HP LaserJet 1020';
-    SET.paperMode=$('setPaperMode').value||'land_rotL';
     SET.rcptBold=$('setRcptBold').checked;
     SET.rcptLh=n($('setRcptLh').value)>0?n($('setRcptLh').value):1;
     var _rfs=n($('setRxFs').value);
