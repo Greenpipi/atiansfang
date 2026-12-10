@@ -5380,6 +5380,41 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
     <header>设置<span class="spacer"></span><span class="x" data-close>✕</span></header>
     <div class="body">
 
+      <section class="set-sec" id="setPaperAdjSec">
+        <div class="set-hd">
+          <span class="set-t">打印调整</span><span class="set-hint">改参数看下方预览，满意后可直接打印测试</span>
+          <span class="spacer"></span>
+          <button type="button" class="mini" id="setPrintTest">打印测试页</button>
+        </div>
+        <div class="set-row">
+          <label class="set-lb">纸张方向</label>
+          <select id="setPaperOrient" class="set-in set-sel">
+            <option value="portrait">A5 竖纸（148×210）</option>
+            <option value="land">A5 横纸（210×148）</option>
+          </select>
+        </div>
+        <div class="set-row">
+          <label class="set-lb">内容旋转</label>
+          <select id="setPaperRot" class="set-in set-sel">
+            <option value="0">不旋转</option>
+            <option value="l90">左转 90°</option>
+            <option value="r90">右转 90°</option>
+            <option value="180">旋转 180°</option>
+          </select>
+        </div>
+        <div class="set-row">
+          <label class="set-lb">缩放 %</label>
+          <input id="setPaperZoom" class="set-in num" type="number" min="20" max="200" step="1">
+          <label class="set-lb set-lb2">边距 mm</label>
+          <input id="setPaperMargin" class="set-in num" type="number" min="0" max="25" step="1">
+          <label class="set-lb set-lb2">左右 mm</label>
+          <input id="setPaperDx" class="set-in num" type="number" min="-40" max="40" step="1">
+          <label class="set-lb set-lb2">上下 mm</label>
+          <input id="setPaperDy" class="set-in num" type="number" min="-40" max="40" step="1">
+        </div>
+        <div class="set-prev" id="setPrev"><span class="sp-muted">打开设置时生成…</span></div>
+      </section>
+
       <section class="set-sec">
         <div class="set-hd"><span class="set-t">处方笺</span><span class="set-hint">字号 / 加粗 / 行距</span></div>
         <div class="set-row">
@@ -5415,41 +5450,6 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
           <button type="button" class="mini" id="agentRetry" onclick="agentPing().then(agentTips)">重新检测</button>
           <br>需先双击桌面「启动打印助手」。若一直「未运行」：确认助手窗口开着；浏览器若弹出「访问本地网络」请选允许。
           助手没运行时会自动改用浏览器打印窗口。</div>
-      </section>
-
-      <section class="set-sec" id="setPaperAdjSec">
-        <div class="set-hd">
-          <span class="set-t">打印调整</span><span class="set-hint">改参数看下方预览，满意后可直接打印测试</span>
-          <span class="spacer"></span>
-          <button type="button" class="mini" id="setPrintTest">打印测试页</button>
-        </div>
-        <div class="set-row">
-          <label class="set-lb">纸张方向</label>
-          <select id="setPaperOrient" class="set-in set-sel">
-            <option value="portrait">A5 竖纸（148×210）</option>
-            <option value="land">A5 横纸（210×148）</option>
-          </select>
-        </div>
-        <div class="set-row">
-          <label class="set-lb">内容旋转</label>
-          <select id="setPaperRot" class="set-in set-sel">
-            <option value="0">不旋转</option>
-            <option value="l90">左转 90°</option>
-            <option value="r90">右转 90°</option>
-            <option value="180">旋转 180°</option>
-          </select>
-        </div>
-        <div class="set-row">
-          <label class="set-lb">缩放 %</label>
-          <input id="setPaperZoom" class="set-in num" type="number" min="20" max="200" step="1">
-          <label class="set-lb set-lb2">边距 mm</label>
-          <input id="setPaperMargin" class="set-in num" type="number" min="0" max="25" step="1">
-          <label class="set-lb set-lb2">左右 mm</label>
-          <input id="setPaperDx" class="set-in num" type="number" min="-40" max="40" step="1">
-          <label class="set-lb set-lb2">上下 mm</label>
-          <input id="setPaperDy" class="set-in num" type="number" min="-40" max="40" step="1">
-        </div>
-        <div class="set-prev" id="setPrev"><span class="sp-muted">打开设置时生成…</span></div>
       </section>
 
       <!-- 后缀管理：日常药方打印的「后缀」快捷框与候选里的后缀变体都读这一份 -->
