@@ -265,8 +265,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--pri);box-shadow:0 0 0
 .ctxmenu .mi.danger:hover{background:#d33;color:#fff}
 .ctxmenu .sep{height:1px;background:#e2e0d9;margin:3px 0}
 .ctxmenu .mi .kk{margin-left:auto;opacity:.6;font-size:11px}
-/* 打印态：整页高度铺满 A5，药味在上、费用区贴底（对应用户截图4） */
-#printArea .rxs{min-height:186mm}
+/* 打印态：整页高度铺满 A5 横版（210×148mm，8mm 边距 → 内容高 132mm），
+   药味在上、费用区贴底。留 8mm 余量防止溢出到第二页。 */
+#printArea .rxs{min-height:124mm}
 #printArea .rxgrid{flex:1 1 auto;align-content:start}
 #printArea .cell .nm,#printArea .cell .ds,#printArea .cell .sfx{
   border:none;background:transparent;padding:0;
@@ -11073,22 +11074,27 @@ function agentHtmlPrint(printer, pw, ph, mm, innerHtml, css){
   return agentPrintPdf({printer:printer, pw:pw, ph:ph, mm:mm, html:html, dry:0});
 }
 
-/* 静默打 A5 */
+/* 静默打 A5 横版（210×148）：处方笺横向出纸，纸张横放打印机 */
 function printA5Silent(){
-  var pw=148, ph=210, mm=8;
-  return agentHtmlPrint(agentPrinterA5(), pw, ph, mm, sheetHTML(), rxLayoutCSS())
+  var pw=210, ph=148, mm=8;
+  /* 横版宽度翻倍，药味网格由 3 列改为 4 列，单行可容纳更多药味、避免页数变多 */
+  var css=rxLayoutCSS()+'.rxgrid{grid-template-columns:repeat(4,1fr)}';
+  return agentHtmlPrint(agentPrinterA5(), pw, ph, mm, sheetHTML(), css)
     .then(function(){ toast('已打印'); });
 }
 /* 静默打小票 */
 function printRx(){
   if(!filledCount()){ toastErr('处方为空，无法打印'); return; }
   try{ RX_STORE.setItem('rx_last_print','a5'); }catch(e){}
+  /* 浏览器打印兜底：A5 横版（210×148mm），药味 4 列 */
+  var RX_PAPER='210mm 148mm';
+  var RX_LAND_CSS='#printArea .rxgrid{grid-template-columns:repeat(4,1fr)}';
   function silent(){
     toast('正在打印…');
     printA5Silent().catch(function(e){
       AGENT_ON=false;
       toastErr('打印助手失败：'+e.message+'（已改用浏览器打印）');
-      setTimeout(function(){ doPrint(sheetHTML(), SET.paper||'A5 portrait'); }, 1500);
+      setTimeout(function(){ doPrint(sheetHTML(), RX_PAPER, 8, RX_LAND_CSS); }, 1500);
     });
   }
   if(AGENT_ON){ silent(); return; }
@@ -11099,7 +11105,7 @@ function printRx(){
     agentTips();
     if(ok){ silent(); return; }
     toastErr('打印助手没在运行：请先双击桌面「启动打印助手」；这次已改用浏览器打印窗口');
-    doPrint(sheetHTML(), SET.paper||'A5 portrait');
+    doPrint(sheetHTML(), RX_PAPER, 8, RX_LAND_CSS);
   });
 }
 
