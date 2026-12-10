@@ -5410,6 +5410,9 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
           <label class="set-lb">A5 打印机</label>
           <select id="setPrinterA5" class="set-in set-sel"></select>
         </div>
+        <div class="set-row">
+          <label class="set-ck"><input type="checkbox" id="setBrowserPrint">改用浏览器打印窗口（不经过打印助手）</label>
+        </div>
         <!-- 2026-10-08 移除「打印小票」后，小票打印机选择器一并去掉；上面的小票字号/加粗/行距仍作用于「复制小票」 -->
         <div class="set-note">助手状态：<b id="agentState">检测中…</b>
           <button type="button" class="mini" id="agentRetry" onclick="agentPing().then(agentTips)">重新检测</button>
@@ -11277,6 +11280,7 @@ function printRx(){
       setTimeout(browserPrint, 1500);
     });
   }
+  if(SET.browserPrint){ browserPrint(); return; }
   if(AGENT_ON){ silent(); return; }
   /* 状态可能是「助手刚启动 / 轮询还没到 / 之前失败过」：点打印时当场再探，
      连不上就连续多试几次（给刚双击启动的助手留几秒），别一上来就退回浏览器打印窗口。 */
@@ -13400,6 +13404,11 @@ function openSettings(){
   if(typeof applySheetFont==='function') applySheetFont();
   fillPrinterSelects();
   $('setPrinterA5').value=SET.printerA5||'HP LaserJet 1020';
+  $('setBrowserPrint').checked=!!SET.browserPrint;
+  $('setBrowserPrint').onchange=function(){
+    SET.browserPrint=this.checked;
+    RX_STORE.setItem(LS_SET,JSON.stringify(SET));
+  };
   var pa=paperAdj();
   $('setPaperOrient').value=pa.orient; $('setPaperRot').value=pa.rot;
   $('setPaperZoom').value=pa.zoom; $('setPaperMargin').value=pa.margin;
@@ -13420,6 +13429,7 @@ function bind(){
   $('setSave').onclick=function(){
     SET.rcptFs=$('setRcptFs').value.trim();
     SET.printerA5=$('setPrinterA5').value||'HP LaserJet 1020';
+    SET.browserPrint=$('setBrowserPrint').checked;
     SET.rcptBold=$('setRcptBold').checked;
     SET.rcptLh=n($('setRcptLh').value)>0?n($('setRcptLh').value):1;
     var _rfs=n($('setRxFs').value);
