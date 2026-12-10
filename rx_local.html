@@ -5407,6 +5407,15 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
       <section class="set-sec">
         <div class="set-hd"><span class="set-t">静默打印</span><span class="set-hint">直接出纸，不弹打印窗口</span></div>
         <div class="set-row">
+          <label class="set-lb">处方纸张</label>
+          <select id="setPaperMode" class="set-in set-sel">
+            <option value="land_rotL">A5 横纸 · 竖版内容左转90°</option>
+            <option value="land_rotR">A5 横纸 · 竖版内容右转90°</option>
+            <option value="portrait">A5 竖版（148×210）</option>
+            <option value="land">A5 横版（内容横排 210×148）</option>
+          </select>
+        </div>
+        <div class="set-row">
           <label class="set-lb">A5 打印机</label>
           <select id="setPrinterA5" class="set-in set-sel"></select>
         </div>
@@ -11073,38 +11082,66 @@ function agentHtmlPrint(printer, pw, ph, mm, innerHtml, css){
   return agentPrintPdf({printer:printer, pw:pw, ph:ph, mm:mm, html:html, dry:0});
 }
 
-/* ---- A5 横纸 + 竖版内容左旋转 90°（用户 2026-12-10 确认）----
-   页面 210×148mm（8mm 边距 → 内容区 194×132），竖版处方按 132×194mm
-   原样渲染后逆时针（左）旋转 90° 铺满横纸；出纸后把纸转回来就是正常竖版。 */
+/* ---- 处方打印纸张方式（设置面板可调，存 SET.paperMode）----
+   portrait   A5 竖版 148×210，内容原样
+   land_rotL  A5 横纸 210×148，竖版内容左旋转 90°
+   land_rotR  A5 横纸 210×148，竖版内容右旋转 90°
+   land       A5 横版 210×148，内容横排（药味 4 列） */
+function rxPaperCfg(){
+  var m=SET.paperMode||'land_rotL';
+  if(m!=='portrait'&&m!=='land_rotL'&&m!=='land_rotR'&&m!=='land') m='land_rotL';
+  return {mode:m, pw:(m==='portrait'?148:210), ph:(m==='portrait'?210:148)};
+}
+/* 旋转容器：竖版内容 132×194 放进横纸内容区 194×132。
+   左转：translateY(132mm) rotate(-90deg)；右转：translateX(194mm) rotate(90deg)。 */
 function rxRotCSS(scope){
   var s=scope?scope+' ':'';
+  var t=(SET.paperMode==='land_rotR')
+    ? 'translateX(194mm) rotate(90deg)'
+    : 'translateY(132mm) rotate(-90deg)';
   return s+'.rxrot{position:relative;width:194mm;height:132mm}'
     +s+'.rxrot>div{position:absolute;top:0;left:0;width:132mm;height:194mm;'
-    +'transform:translateY(132mm) rotate(-90deg);transform-origin:top left}'
+    +'transform:'+t+';transform-origin:top left}'
     +s+'.rxrot .rxs{height:100%;min-height:0}';
 }
 function rxRotHTML(html){ return '<div class="rxrot"><div>'+html+'</div></div>'; }
+/* 浏览器打印兜底用：按纸张方式决定是否套旋转容器 */
+function rxPrintHTML(c){
+  var m=(c&&c.mode)||rxPaperCfg().mode;
+  return (m==='land_rotL'||m==='land_rotR')?rxRotHTML(sheetHTML()):sheetHTML();
+}
 
-/* 静默打 A5 横纸（210×148）：竖版处方左旋转 90° 出纸 */
+/* 静默打印处方：按设置里的纸张方式出纸 */
 function printA5Silent(){
-  var pw=210, ph=148, mm=8;
-  var css=rxLayoutCSS()+rxRotCSS('');
-  return agentHtmlPrint(agentPrinterA5(), pw, ph, mm, rxRotHTML(sheetHTML()), css)
+  var c=rxPaperCfg(), html=sheetHTML(), css=rxLayoutCSS();
+  if(c.mode==='land'){
+    css+='.rxgrid{grid-template-columns:repeat(4,1fr)}.rxs{min-height:124mm}';
+  }else if(c.mode!=='portrait'){
+    html=rxRotHTML(html); css+=rxRotCSS('');
+  }
+  return agentHtmlPrint(agentPrinterA5(), c.pw, c.ph, 8, html, css)
     .then(function(){ toast('已打印'); });
 }
 /* 静默打小票 */
 function printRx(){
   if(!filledCount()){ toastErr('处方为空，无法打印'); return; }
   try{ RX_STORE.setItem('rx_last_print','a5'); }catch(e){}
-  /* 浏览器打印兜底：A5 横纸（210×148mm），竖版处方旋转 90° */
-  var RX_PAPER='210mm 148mm';
-  var RX_ROT_CSS=rxRotCSS('#printArea');
+  /* 浏览器打印兜底：同样按设置里的纸张方式出纸 */
+  var c=rxPaperCfg();
+  var RX_PAPER=c.pw+'mm '+c.ph+'mm';
+  var RX_PRINT_CSS='';
+  if(c.mode==='land'){
+    RX_PRINT_CSS='#printArea .rxgrid{grid-template-columns:repeat(4,1fr)}'
+      +'#printArea .rxs{min-height:124mm}';
+  }else if(c.mode!=='portrait'){
+    RX_PRINT_CSS=rxRotCSS('#printArea');
+  }
   function silent(){
     toast('正在打印…');
     printA5Silent().catch(function(e){
       AGENT_ON=false;
       toastErr('打印助手失败：'+e.message+'（已改用浏览器打印）');
-      setTimeout(function(){ doPrint(rxRotHTML(sheetHTML()), RX_PAPER, 8, RX_ROT_CSS); }, 1500);
+      setTimeout(function(){ doPrint(rxPrintHTML(c), RX_PAPER, 8, RX_PRINT_CSS); }, 1500);
     });
   }
   if(AGENT_ON){ silent(); return; }
@@ -11115,7 +11152,7 @@ function printRx(){
     agentTips();
     if(ok){ silent(); return; }
     toastErr('打印助手没在运行：请先双击桌面「启动打印助手」；这次已改用浏览器打印窗口');
-    doPrint(rxRotHTML(sheetHTML()), RX_PAPER, 8, RX_ROT_CSS);
+    doPrint(rxPrintHTML(c), RX_PAPER, 8, RX_PRINT_CSS);
   });
 }
 
@@ -13167,6 +13204,7 @@ function loadSet(){
   try{ SET=JSON.parse(RX_STORE.getItem(LS_SET)||'{}'); }catch(e){ SET={}; }
   SET.clinic=SET.clinic||''; SET.doctor=SET.doctor||''; SET.rate=SET.rate||1.5;
   SET.paper=SET.paper||'A5 portrait';
+  SET.paperMode=SET.paperMode||'land_rotL';
   if(SET.rcptLh==null||!(n(SET.rcptLh)>0)) SET.rcptLh=1;
   if(SET.rcptBold===undefined) SET.rcptBold=false;
   if(SET.rxFs==null||!(n(SET.rxFs)>0)) SET.rxFs=14;
@@ -13230,6 +13268,7 @@ function openSettings(){
   if(typeof applySheetFont==='function') applySheetFont();
   fillPrinterSelects();
   $('setPrinterA5').value=SET.printerA5||'HP LaserJet 1020';
+  $('setPaperMode').value=SET.paperMode||'land_rotL';
   var ag=$('agentState'); if(ag) ag.textContent=AGENT_ON?'已连接（点打印直接出纸）':'未运行（会改用打印窗口）';
   $('setShowPrice').checked=SET.showPrice!==false; $('setShowClinic').checked=!!SET.showClinic;
   refreshStorageStat();
@@ -13244,6 +13283,7 @@ function bind(){
   $('setSave').onclick=function(){
     SET.rcptFs=$('setRcptFs').value.trim();
     SET.printerA5=$('setPrinterA5').value||'HP LaserJet 1020';
+    SET.paperMode=$('setPaperMode').value||'land_rotL';
     SET.rcptBold=$('setRcptBold').checked;
     SET.rcptLh=n($('setRcptLh').value)>0?n($('setRcptLh').value):1;
     var _rfs=n($('setRxFs').value);
