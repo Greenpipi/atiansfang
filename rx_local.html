@@ -11086,62 +11086,94 @@ function agentHtmlPrint(printer, pw, ph, mm, innerHtml, css){
    portrait   A5 竖版 148×210，内容原样
    land_rotL  A5 横纸 210×148，竖版内容左旋转 90°
    land_rotR  A5 横纸 210×148，竖版内容右旋转 90°
-   land       A5 横版 210×148，内容横排（药味 4 列） */
+   land       A5 横版 210×148，内容横排（药味 4 列）
+   ⚠ 横纸三种模式不再用 CSS transform 排版：旋转在 canvas 里把整页做成一张图，
+     打印时只是把图贴到纸上，彻底避开浏览器/助手分页把内容拆页、裁掉的问题。 */
 function rxPaperCfg(){
   var m=SET.paperMode||'land_rotL';
   if(m!=='portrait'&&m!=='land_rotL'&&m!=='land_rotR'&&m!=='land') m='land_rotL';
   return {mode:m, pw:(m==='portrait'?148:210), ph:(m==='portrait'?210:148)};
 }
-/* 旋转容器：竖版内容 132×194 放进横纸内容区 194×132。
-   左转：translateY(132mm) rotate(-90deg)；右转：translateX(194mm) rotate(90deg)。 */
-function rxRotCSS(scope){
-  var s=scope?scope+' ':'';
-  var t=(SET.paperMode==='land_rotR')
-    ? 'translateX(194mm) rotate(90deg)'
-    : 'translateY(132mm) rotate(-90deg)';
-  return s+'.rxrot{position:relative;width:194mm;height:132mm}'
-    +s+'.rxrot>div{position:absolute;top:0;left:0;width:132mm;height:194mm;'
-    +'transform:'+t+';transform-origin:top left}'
-    +s+'.rxrot .rxs{height:100%;min-height:0}';
+/* 纸张内容按 96dpi 对应：竖版 500×735（132×194mm），横版 735×500 */
+function rxPageSize(c){
+  if(c.mode==='land') return {w:735, h:500, rot:0};
+  return {w:500, h:735, rot:(c.mode==='land_rotR'?'R':'L')};
 }
-function rxRotHTML(html){ return '<div class="rxrot"><div>'+html+'</div></div>'; }
-/* 浏览器打印兜底用：按纸张方式决定是否套旋转容器 */
-function rxPrintHTML(c){
-  var m=(c&&c.mode)||rxPaperCfg().mode;
-  return (m==='land_rotL'||m==='land_rotR')?rxRotHTML(sheetHTML()):sheetHTML();
+/* 把整页处方渲染成一张 PNG（先竖版 SVG→canvas，再按需旋转），返回 dataURL */
+function buildRxPageImage(c){
+  var s=rxPageSize(c), W=s.w, H=s.h;
+  var extra=(c.mode==='land')?'.rxgrid{grid-template-columns:repeat(4,1fr)}':'';
+  var inner='<div style="width:'+W+'px;min-width:'+W+'px;height:'+H+'px;padding:10px 12px;'
+    +'background:#fff;box-sizing:border-box;color:#000;overflow:visible">'
+    +'<div style="height:100%;display:flex;flex-direction:column">'+sheetHTML()+'</div></div>';
+  var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'">'
+    +'<foreignObject x="0" y="0" width="100%" height="100%">'
+    +'<div xmlns="http://www.w3.org/1999/xhtml"><style>'+rxLayoutCSS()+extra+'</style>'+inner+'</div>'
+    +'</foreignObject></svg>';
+  return rasterize(svg,W,H,4).then(function(im){
+    return s.rot?rotateImage(im.url,s.rot):im.url;
+  });
+}
+/* dir='L' 左转（逆时针），'R' 右转（顺时针） */
+function rotateImage(url,dir){
+  return new Promise(function(resolve,reject){
+    var img=new Image();
+    img.onload=function(){
+      try{
+        var cv=document.createElement('canvas');
+        cv.width=img.naturalHeight; cv.height=img.naturalWidth;
+        var g=cv.getContext('2d');
+        g.fillStyle='#fff'; g.fillRect(0,0,cv.width,cv.height);
+        if(dir==='R'){ g.translate(cv.width,0); g.rotate(Math.PI/2); }
+        else { g.translate(0,cv.height); g.rotate(-Math.PI/2); }
+        g.drawImage(img,0,0);
+        resolve(cv.toDataURL('image/png'));
+      }catch(e){ reject(e); }
+    };
+    img.onerror=function(){ reject(new Error('旋转打印图失败')); };
+    img.src=url;
+  });
+}
+/* 横纸整页：210×148mm 纸上，8mm 边距内贴 194×132mm 的整页图 */
+function rxPageHTML(url){
+  return '<div style="width:210mm;height:148mm;position:relative;overflow:hidden">'
+    +'<img src="'+url+'" style="position:absolute;left:8mm;top:8mm;width:194mm;height:132mm;display:block">'
+    +'</div>';
 }
 
-/* 静默打印处方：按设置里的纸张方式出纸 */
+/* 静默打印处方：竖版原样走 HTML；横纸走整页图，保证单页、不裁内容 */
 function printA5Silent(){
-  var c=rxPaperCfg(), html=sheetHTML(), css=rxLayoutCSS();
-  if(c.mode==='land'){
-    css+='.rxgrid{grid-template-columns:repeat(4,1fr)}.rxs{min-height:124mm}';
-  }else if(c.mode!=='portrait'){
-    html=rxRotHTML(html); css+=rxRotCSS('');
+  var c=rxPaperCfg();
+  if(c.mode==='portrait'){
+    return agentHtmlPrint(agentPrinterA5(), 148, 210, 8, sheetHTML(), rxLayoutCSS())
+      .then(function(){ toast('已打印'); });
   }
-  return agentHtmlPrint(agentPrinterA5(), c.pw, c.ph, 8, html, css)
-    .then(function(){ toast('已打印'); });
+  return buildRxPageImage(c).then(function(url){
+    return agentHtmlPrint(agentPrinterA5(), 210, 148, 0, rxPageHTML(url), '');
+  }).then(function(){ toast('已打印'); });
 }
 /* 静默打小票 */
 function printRx(){
   if(!filledCount()){ toastErr('处方为空，无法打印'); return; }
   try{ RX_STORE.setItem('rx_last_print','a5'); }catch(e){}
-  /* 浏览器打印兜底：同样按设置里的纸张方式出纸 */
   var c=rxPaperCfg();
-  var RX_PAPER=c.pw+'mm '+c.ph+'mm';
-  var RX_PRINT_CSS='';
-  if(c.mode==='land'){
-    RX_PRINT_CSS='#printArea .rxgrid{grid-template-columns:repeat(4,1fr)}'
-      +'#printArea .rxs{min-height:124mm}';
-  }else if(c.mode!=='portrait'){
-    RX_PRINT_CSS=rxRotCSS('#printArea');
+  /* 浏览器打印兜底：竖版直接打印；横纸先出整页图再打印 */
+  function browserPrint(){
+    if(c.mode==='portrait'){ doPrint(sheetHTML(), '148mm 210mm', 8, ''); return; }
+    toast('正在生成打印页…');
+    buildRxPageImage(c).then(function(url){
+      doPrint(rxPageHTML(url), '210mm 148mm', 0, '');
+    }).catch(function(e){
+      toastErr('生成打印页失败：'+e.message+'（已改用普通打印）');
+      doPrint(sheetHTML(), c.pw+'mm '+c.ph+'mm', 8, '');
+    });
   }
   function silent(){
     toast('正在打印…');
     printA5Silent().catch(function(e){
       AGENT_ON=false;
       toastErr('打印助手失败：'+e.message+'（已改用浏览器打印）');
-      setTimeout(function(){ doPrint(rxPrintHTML(c), RX_PAPER, 8, RX_PRINT_CSS); }, 1500);
+      setTimeout(browserPrint, 1500);
     });
   }
   if(AGENT_ON){ silent(); return; }
@@ -11152,7 +11184,7 @@ function printRx(){
     agentTips();
     if(ok){ silent(); return; }
     toastErr('打印助手没在运行：请先双击桌面「启动打印助手」；这次已改用浏览器打印窗口');
-    doPrint(rxPrintHTML(c), RX_PAPER, 8, RX_PRINT_CSS);
+    browserPrint();
   });
 }
 
