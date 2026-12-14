@@ -7853,12 +7853,18 @@ function gstOrdersWrite(arr){
   RX_STORE.setItem('rx_wplan_v1', JSON.stringify(arr));
 }
 function gstIsPaid(o){ return !!(o && (o.paid==='1' || o.paid===true || o.paid==='paid')); }
+/* 付数倍率：普通药方按付数放大；qtyAbs = 小数付复用（如 0.6 付）时数量已在明细里
+   折算成最终量，金额 / 重量不再重复乘付数 */
+function blockMul(b){
+  if(b && b.qtyAbs) return 1;
+  return n(b && b.doses) || 1;
+}
 function gstOrderAmount(o){
   var total=0, bs=(o&&o.blocks)||[], i, j;
   for(i=0;i<bs.length;i++){
     var b=bs[i], sub=0, its=(b&&b.items)||[];
     for(j=0;j<its.length;j++) sub+=gstItemAmt(its[j]);
-    total += sub*(n(b&&b.doses)||1);
+    total += sub*blockMul(b);
   }
   return total;
 }
@@ -8807,7 +8813,7 @@ var StatPage=(function(){
         if(!it || it.zibei) continue;
         sub += n(it.price)*n(it.qty);
       }
-      t += sub*(n(b.doses)||1);
+      t += sub*blockMul(b);
     }
     return t;
   }
@@ -14889,7 +14895,7 @@ var WPlan = (function(){
     return s;
   }
   function blockTotal(b){
-    return blockSub(b) * (n(b.doses) || 1) + blockShipFee(b) + blockProcTotal(b);
+    return blockSub(b) * blockMul(b) + blockShipFee(b) + blockProcTotal(b);
   }
   /* 订单总付数：各药方付数之和（订单级付数输入已移除） */
   function orderDosesOf(o){
@@ -14912,7 +14918,7 @@ var WPlan = (function(){
       var it = b.items[i]; if(!it || it.zibei) continue;
       var du = String(it.du || it.unit || 'g').toLowerCase();
       if(du !== 'g' && du !== 'kg') continue;
-      g += n(it.qty) * unitCoef('g', du) * (n(b.doses) || 1);
+      g += n(it.qty) * unitCoef('g', du) * blockMul(b);
     }
     return g;
   }
@@ -14934,10 +14940,12 @@ var WPlan = (function(){
     return { g:g, u:useKg?'kg':'g', v:v, useKg:useKg };
   }
   function blockSubHtml(b){
-    var d = n(b.doses) || 1;
+    var d = n(b.doses) || 1, mul = blockMul(b);
     var wi = blockWeightInfo(b);
-    var base = blockSub(b) * d, fee = blockShipFee(b), proc = blockProcTotal(b);
-    var h = '单付 <b>¥' + money(blockSub(b)) + '</b> × ' + d + '付 = <b>¥' + money(base) + '</b>';
+    var base = blockSub(b) * mul, fee = blockShipFee(b), proc = blockProcTotal(b);
+    var h = (b && b.qtyAbs)
+      ? ('共 <b>¥' + money(base) + '</b>（' + d + '付）')
+      : ('单付 <b>¥' + money(blockSub(b)) + '</b> × ' + d + '付 = <b>¥' + money(base) + '</b>');
     if(fee > 0) h += ' ＋ 快递 <b>¥' + money(fee) + '</b>';
     if(proc > 0) h += ' ＋ 加工 <b>¥' + money(proc) + '</b>';
     if(fee > 0 || proc > 0) h += ' = <b>¥' + money(base + fee + proc) + '</b>';
@@ -15410,9 +15418,20 @@ var WPlan = (function(){
       if(!b.saveCommon) continue;
       if(!(b.items || []).length){ toastErr('「' + (b.title || ('药方' + (i+1))) + '」为空，未保存'); continue; }
       var id = b.commonId || ('CF' + Date.now().toString(36) + Math.random().toString(36).slice(2,5));
+      /* 常用方按「单付」存：小数付（0.6 付）折算过的数量先还原成单付量，
+         这样以后按其它付数复用时才能正确缩放，不会越复越小 */
+      var recDoses = n(b.doses) || 1;
+      var recItems = JSON.parse(JSON.stringify(b.items || []));
+      if(b.qtyAbs && recDoses > 0){
+        for(var q=0;q<recItems.length;q++){
+          var rq = recItems[q]; if(!rq || rq.zibei) continue;
+          rq.qty = Math.round(n(rq.qty) / recDoses * 1000) / 1000;
+        }
+        recDoses = 1;
+      }
       var rec = {
         id: id, guest: String(o.guest || '').trim(), name: String(b.title || o.dish || '未命名药方').trim(),
-        doses: n(b.doses) || 1, items: JSON.parse(JSON.stringify(b.items || [])),
+        doses: recDoses, items: recItems,
         updatedAt: nowStr()
       };
       var found = null;
@@ -15620,7 +15639,7 @@ var WPlan = (function(){
     for(i=0;i<shown.length;i++){
       var b = shown[i], d = n(b.doses) || 1;
       var sFee = blockShipFee(b), pFee = blockProcTotal(b);
-      var amt = blockSub(b) * d + sFee + pFee;
+      var amt = blockSub(b) * blockMul(b) + sFee + pFee;
       total += amt;
       var rs = '';
       if(!(b.items || []).length) rs = '<tr><td colspan="6" style="color:#999">（药方为空）</td></tr>';
@@ -16343,13 +16362,15 @@ var WPlan = (function(){
     if(!_procRows.length) _procRows.push({ n: '', amt: 0, price: '', qty: '' });
     procRender();
     /* 重量信息：一付重量 + 总重量，统一按 kg */
-    var d0 = n(b.doses) || 1, wtG = blockWeight(b), perG = d0 ? (wtG / d0) : 0;
+    var dShown = n(b.doses) || 1, mul = blockMul(b), wtG = blockWeight(b), perG = mul ? (wtG / mul) : 0;
     var el = document.getElementById('wpProcWt');
     if(el){
-      if(wtG > 0){
-        el.innerHTML = '一付重量 <b>' + procKg(perG) + ' kg</b>　｜　共 <b>' + d0 + '</b> 付，总重量 <b>' + procKg(wtG) + ' kg</b>';
+      if(b && b.qtyAbs){
+        el.innerHTML = '共 <b>' + dShown + '</b> 付，总重量 <b>' + (wtG > 0 ? procKg(wtG) + ' kg' : '—') + '</b>';
+      }else if(wtG > 0){
+        el.innerHTML = '一付重量 <b>' + procKg(perG) + ' kg</b>　｜　共 <b>' + dShown + '</b> 付，总重量 <b>' + procKg(wtG) + ' kg</b>';
       }else{
-        el.innerHTML = '一付重量 <b>—</b>　｜　共 <b>' + d0 + '</b> 付，总重量 <b>—</b>（无按重量计的药味）';
+        el.innerHTML = '一付重量 <b>—</b>　｜　共 <b>' + dShown + '</b> 付，总重量 <b>—</b>（无按重量计的药味）';
       }
     }
     openModal('wpProcModal');
@@ -16745,14 +16766,28 @@ var WPlan = (function(){
     tip.style.left = left + 'px'; tip.style.top = top + 'px';
   }
   function reuseLeave(){ var t = document.getElementById('wpReuseTip'); if(t) t.style.display = 'none'; }
+  /* 小数付（如 0.6 付）：把单付数量按倍率折算成最终实称量，表格里直接显示 0.6 后的数量；
+     块上记 qtyAbs，金额/重量不再重复乘付数（见 blockMul） */
+  function reuseItems(f){
+    var its = JSON.parse(JSON.stringify(f.items || []));
+    var d = n(f.doses) || 1;
+    if(d < 1){
+      for(var i=0;i<its.length;i++){
+        var it = its[i]; if(!it || it.zibei) continue;
+        it.qty = Math.round(n(it.qty) * d * 1000) / 1000;
+      }
+    }
+    return its;
+  }
   function reuseOne(t, id, edit){
     var f = formulaOf(t, id); if(!f){ toastErr('药方不存在'); return; }
     var o = curOrder(); if(!o) return;
     var b = null;
     if(edit && _prevBid){ b = blockById(_prevBid); }
     if(b){
-      b.items = JSON.parse(JSON.stringify(f.items));
+      b.items = reuseItems(f);
       b.doses = f.doses;
+      b.qtyAbs = (n(f.doses) || 1) < 1;
       b.title = f.title || b.title;
       b.source = t === 'h' ? 'history' : 'common';
       b.fromRxNo = t === 'h' ? (f.no || '') : '';
@@ -16763,8 +16798,9 @@ var WPlan = (function(){
         if(tb && !tb.items.length){ b = tb; }
       }
       if(!b){ b = blankBlock(); o.blocks.push(b); }
-      b.items = b.items.concat(JSON.parse(JSON.stringify(f.items)));
+      b.items = b.items.concat(reuseItems(f));
       b.doses = f.doses;
+      b.qtyAbs = (n(f.doses) || 1) < 1;
       b.title = f.title || b.title;
       b.source = t === 'h' ? 'history' : 'common';
       b.fromRxNo = t === 'h' ? (f.no || '') : '';
@@ -16792,9 +16828,11 @@ var WPlan = (function(){
       var key = keys[s], t = key.charAt(0), id = key.slice(2);
       var f = formulaOf(t, id); if(!f) continue;
       var st = itemsStats(f.items), rowsH = '';
+      var dFrac = (n(f.doses) || 1);
+      var scale = dFrac < 1 ? dFrac : 1;      /* 小数付：预览也直接显示折算后的数量 */
       for(var k=0;k<f.items.length;k++){
         var it = f.items[k], sp = splitSfx(it.name || '');
-        var qty = n(it.qty), unit = it.unit || it.du || 'g';
+        var qty = Math.round(n(it.qty) * scale * 1000) / 1000, unit = it.unit || it.du || 'g';
         var price = it.zibei ? 0 : (it.price == null ? 0 : n(it.price));
         rowsH += '<tr><td>' + esc(sp.nm) + (sp.sfx ? '<span class="wp-prev-sfx">' + esc(sp.sfx) + '</span>' : '') + '</td>'
           + '<td class="num">' + (it.zibei ? '自备' : qty) + '</td><td>' + (it.zibei ? '' : esc(unit)) + '</td>'
@@ -16805,7 +16843,9 @@ var WPlan = (function(){
         + '<span class="fy">' + (t === 'h' ? (f.date + ' ' + f.tm) : '常用方') + '</span></div>'
         + '<table class="wp-prev-tbl"><thead><tr><th>药名</th><th class="num">数量</th><th>单位</th><th class="num">单价</th><th class="num">金额</th></tr></thead><tbody>'
         + (rowsH || '<tr><td colspan="5">（无药材）</td></tr>') + '</tbody></table>'
-        + '<div class="wp-prev-sum">单付 <b>¥' + money(st.per) + '</b> × ' + f.doses + '付 = <b>¥' + money(st.per * f.doses) + '</b></div></div>';
+        + '<div class="wp-prev-sum">' + (scale < 1
+            ? ('共 <b>¥' + money(st.per * f.doses) + '</b>（' + f.doses + '付）')
+            : ('单付 <b>¥' + money(st.per) + '</b> × ' + f.doses + '付 = <b>¥' + money(st.per * f.doses) + '</b>')) + '</div></div>';
     }
     if(!h){ toastErr('找不到药方内容'); return; }
     _prevSelCopy = keys.slice();
@@ -16830,8 +16870,9 @@ var WPlan = (function(){
         if(tb && !tb.items.length){ b = tb; usedTarget = true; }
       }
       if(!b){ b = blankBlock(); o.blocks.push(b); }
-      b.items = b.items.concat(JSON.parse(JSON.stringify(f.items)));
+      b.items = b.items.concat(reuseItems(f));
       b.doses = f.doses;
+      b.qtyAbs = (n(f.doses) || 1) < 1;
       b.title = f.title || b.title;
       b.source = t === 'h' ? 'history' : 'common';
       b.fromRxNo = t === 'h' ? (f.no || '') : '';
@@ -18106,7 +18147,7 @@ var WPrint=(function(){
   function flatRows(o){
     var out=[], bs=(o&&o.blocks)||[], i, j, b, its, it, doses, q, pr;
     for(i=0;i<bs.length;i++){
-      b=bs[i]; doses=n2(b.doses)||1; its=b.items||[];
+      b=bs[i]; doses=blockMul(b); its=b.items||[];
       for(j=0;j<its.length;j++){
         it=its[j];
         if(!it || !String(it.name==null?'':it.name).trim()) continue;
