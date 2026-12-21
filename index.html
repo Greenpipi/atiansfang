@@ -16093,17 +16093,20 @@ var WPlan = (function(){
     }
   }
   /* 把清单表格渲成 PNG（复制/下载用）：先量高度，再走 SVG foreignObject → canvas */
+  /* 把清单表格渲成 PNG（复制/下载用）：按 A5（148×210mm @150dpi ≈ 874×1240px）出图，
+     不再 2 倍放大；内容比一页高时按实际高度延长 */
   function buildPayListImage(){
     if(!_payOrder) return;
     try{
-      var W = 900, css = payListCSS() + '*{box-sizing:border-box}'
+      var W = 874, A5H = Math.round(W * 210 / 148);
+      var css = payListCSS() + '*{box-sizing:border-box}'
         + 'body,.wp-pay-list{font-family:"PingFang SC","Microsoft YaHei",Arial,sans-serif}';
       var holder = document.createElement('div');
-      holder.style.cssText = 'position:fixed;left:-99999px;top:0;width:' + W + 'px;background:#fff;padding:16px;box-sizing:border-box;';
+      holder.style.cssText = 'position:fixed;left:-99999px;top:0;width:' + W + 'px;background:#fff;padding:12px;box-sizing:border-box;';
       holder.innerHTML = '<style>' + css + '</style>' + payListHTML();
       document.body.appendChild(holder);
-      var H = Math.max(160, holder.scrollHeight);
-      var inner = '<div xmlns="http://www.w3.org/1999/xhtml" style="width:' + W + 'px;background:#fff;padding:16px">'
+      var H = Math.max(A5H, Math.ceil(holder.scrollHeight));
+      var inner = '<div xmlns="http://www.w3.org/1999/xhtml" style="width:' + W + 'px;background:#fff;padding:12px">'
         + '<style>' + css + '</style>' + payListHTML() + '</div>';
       document.body.removeChild(holder);
       var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '">'
@@ -16112,7 +16115,7 @@ var WPlan = (function(){
       img.onload = function(){
         try{
           var cv = document.createElement('canvas');
-          cv.width = W * 2; cv.height = H * 2;
+          cv.width = W; cv.height = H;      /* 1:1，A5 尺寸，不再放大 */
           var g = cv.getContext('2d');
           g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
           g.drawImage(img, 0, 0, cv.width, cv.height);
