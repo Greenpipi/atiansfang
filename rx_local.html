@@ -3127,6 +3127,8 @@ body{ --navw:0px; }
 .wp-tbl .num{ text-align:right; }
 /* 订单表格所有数字输入：数量与单价统一居中，并隐藏原生上下箭头避免视觉偏左 */
 .wp-tbl .wp-qty{ text-align:center!important; }
+/* N付总量列（只读，由单付数量 × 付数算出） */
+.wp-tbl .wp-total{ text-align:center!important; font-weight:700; color:var(--pri-deep); white-space:nowrap; }
 .wp-tbl .wp-price{ text-align:center!important; }
 .wplan .wp-tbl input[type="number"]::-webkit-outer-spin-button,
 .wplan .wp-tbl input[type="number"]::-webkit-inner-spin-button,
@@ -14926,6 +14928,8 @@ var WPlan = (function(){
   function uCoef(a,b){ return unitCoef(String(a||'g').toLowerCase(), String(b||'g').toLowerCase()); }
   /* 显示数量：以 du 为基准存储，按显示单位 it.unit 换算 */
   function dispQty(it){ var du = it.du || it.unit || 'g'; return n(it.qty) * uCoef(it.unit || du, du); }
+  /* 数量文本：最多 3 位小数，避免 0.30000000000000004 这类浮点尾巴 */
+  function qtyText(x){ return String(Math.round(n(x) * 1000) / 1000); }
   /* 汇总重量的显示单位：整张表都是 kg → 用 kg，否则用 g */
   function blockWeightInfo(b){
     var g = blockWeight(b), has = false, allKg = true, i, u;
@@ -15227,6 +15231,14 @@ var WPlan = (function(){
     if(!b.items.length){ rows = rowHTML(b.id, 0, BLANK_ITEM()); }
     else { for(var i=0;i<b.items.length;i++) rows += rowHTML(b.id, i, b.items[i]); }
     var bd = String(b.date || '');
+    /* 小数付（qtyAbs）表内数量已是最终量，不再多一列；普通药方固定显示「单付数量 + N付总量」 */
+    var dNow = n(b.doses) || 1, showTot = !b.qtyAbs;
+    var cols = '<colgroup><col class="c-plus"><col style="width:' + (showTot ? '24%' : '29%') + '"><col style="width:120px">'
+      + (showTot ? '<col style="width:120px">' : '')
+      + '<col style="width:82px"><col style="width:100px"><col style="width:104px"><col><col class="c-act"></colgroup>';
+    var heads = '<tr><th></th><th>药名 / 耗材名</th><th style="text-align:center">' + (showTot ? '单付数量' : '数量') + '</th>'
+      + (showTot ? '<th style="text-align:center" id="wpTotHd-' + b.id + '">' + dNow + '付总量</th>' : '')
+      + '<th style="text-align:center">单位</th><th style="text-align:center">单价</th><th style="text-align:right">金额</th><th>备注</th><th></th></tr>';
     return '<div class="wp-block' + (_fold[b.id] ? ' folded' : '') + '" id="wpBlock-' + b.id + '">'
       + '<div class="wp-block-head">'
       + '<button class="wp-fold" type="button" title="折叠 / 展开该小订单" onclick="WPlan.toggleFold(\'' + b.id + '\')"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 4.2 L6 8 L9.8 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
@@ -15250,7 +15262,7 @@ var WPlan = (function(){
       + '<button class="btn sm' + (String(b.remark || '').trim() ? ' wp-note-btn' : '') + '" type="button" title="' + esc(String(b.remark || '')) + '" onclick="WPlan.openBlockRemark(\'' + b.id + '\')">' + (String(b.remark || '').trim() ? '查看备注' : '添加备注') + '</button>'
       + '<button class="btn sm' + (blockProcTotal(b) > 0 ? ' wp-note-btn' : '') + '" type="button" title="加工费计入该药方" onclick="WPlan.openBlockProc(\'' + b.id + '\')">' + (blockProcTotal(b) > 0 ? '查看加工' : '添加加工') + '</button>'
       + '</div>'
-      + '<div class="wp-tbl-wrap"><table class="wp-tbl"><colgroup><col class="c-plus"><col style="width:29%"><col style="width:172px"><col style="width:104px"><col style="width:104px"><col><col class="c-act"></colgroup><thead><tr><th></th><th>药名 / 耗材名</th><th>克数 / 数量 · 单位</th><th style="text-align:center">单价</th><th style="text-align:right">金额</th><th>备注</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+      + '<div class="wp-tbl-wrap"><table class="wp-tbl">' + cols + '<thead>' + heads + '</thead><tbody>' + rows + '</tbody></table></div>'
       + '</div>'
       + '</div>';
   }
@@ -15290,10 +15302,16 @@ var WPlan = (function(){
         + '</span>';
     }
     var wrapCls = 'wp-nm-wrap' + (it.sfx ? ' has-sfx' : '') + (hasStd ? ' has-std' : '') + (hasName ? '' : ' no-detail');
+    /* N付总量 = 单付数量 × 付数（小数付已是最终量，列已隐藏） */
+    var blk = blockById(bid);
+    var showTot = !(blk && blk.qtyAbs);
+    var totTd = showTot ? ('<td class="wp-total" id="wpTot-' + bid + '-' + i + '">' + qtyText(dispQty(it) * blockMul(blk)) + '</td>') : '';
     return '<tr>'
       + '<td class="wp-plus-td"><button class="wp-plus" type="button" title="在下方新增一行" onmousedown="return false" onclick="WPlan.addBlankRow(\'' + bid + '\',' + i + ')"><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><line x1="6" y1="1.5" x2="6" y2="10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="1.5" y1="6" x2="10.5" y2="6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></td>'
       + '<td><div class="' + wrapCls + '"><input class="wp-nm" value="' + esc(it.disp || it.name || '') + '" placeholder="药名 / 耗材 / 拼音" autocomplete="off" onfocus="WPlan.nameFocus(\'' + bid + '\',' + i + ',this)" onclick="WPlan.nameFocus(\'' + bid + '\',' + i + ',this)" oninput="WPlan.nameInput(\'' + bid + '\',' + i + ',this)" onkeydown="WPlan.nameKey(event,\'' + bid + '\',' + i + ')" onkeyup="WPlan.nameCursor(event,\'' + bid + '\',' + i + ',this)" onselect="WPlan.nameFocus(\'' + bid + '\',' + i + ',this)" onblur="WPlan.nameBlur()">' + tags + (hasName ? '<button class="wp-nm-detail" type="button" title="查看药物详情" onmousedown="event.preventDefault()" onclick="WPlan.openDrugPeek(\'' + bid + '\',' + i + ')"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="6.3" y="6.5" width="3.4" height="6.2" rx="1.7" fill="currentColor"/><circle cx="8" cy="4.2" r="1.7" fill="currentColor"/></svg></button>' : '') + '</div></td>'
-      + '<td><div class="wp-qty-cell"><input class="num wp-qty" type="number" min="0" step="0.1" value="' + dispQty(it) + '" oninput="WPlan.setQty(\'' + bid + '\',' + i + ',this.value)">' + unitCell + '</div></td>'
+      + '<td><input class="num wp-qty" type="number" min="0" step="0.1" value="' + dispQty(it) + '" oninput="WPlan.setQty(\'' + bid + '\',' + i + ',this.value)"></td>'
+      + totTd
+      + '<td style="text-align:center">' + unitCell + '</td>'
       + '<td style="text-align:center"><input class="num wp-price" type="number" min="0" step="0.001" value="' + (it.price == null ? '' : n(it.price)) + '" oninput="WPlan.setPrice(\'' + bid + '\',' + i + ',this.value)" onmouseenter="WPlan.priceHover(\'' + bid + '\',' + i + ',this)" onmouseleave="WPlan.priceLeave()"></td>'
       + '<td class="wp-amt" id="wpAmt-' + bid + '-' + i + '">' + money(amt) + '</td>'
       + '<td class="wp-rm-td"><input class="wp-rm-in" placeholder="备注（选填）" value="' + esc(it.rm || '') + '" oninput="WPlan.setItemRemark(\'' + bid + '\',' + i + ',this.value)"></td>'
@@ -15339,6 +15357,8 @@ var WPlan = (function(){
     var b = blockById(bid); if(!b || !b.items[i]) return;
     var el = document.getElementById('wpAmt-' + bid + '-' + i);
     if(el) el.textContent = money(amountOf(b.items[i]));
+    var td = document.getElementById('wpTot-' + bid + '-' + i);
+    if(td) td.textContent = qtyText(dispQty(b.items[i]) * blockMul(b));
   }
 
   /* ---- 操作 ---- */
@@ -16433,6 +16453,13 @@ var WPlan = (function(){
     var b = blockById(bid); if(!b) return;
     var x = n(v);
     b.doses = x > 0 ? (Math.round(x * 100) / 100) : 1;
+    /* 付数变了：表头「N付总量」和每行总量就地更新，不整块重绘（避免输入框失焦） */
+    var hd = document.getElementById('wpTotHd-' + bid);
+    if(hd) hd.textContent = b.doses + '付总量';
+    for(var j=0;j<b.items.length;j++){
+      var td = document.getElementById('wpTot-' + bid + '-' + j);
+      if(td) td.textContent = qtyText(dispQty(b.items[j]) * blockMul(b));
+    }
     saveDebounced(); recount(); renderFoot();
   }
   /* 去掉药名末尾「（当前单位）」后缀，得到基础药名（安全：只剥当前单位，避免误伤 姜半夏（旱）等变体名） */
