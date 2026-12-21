@@ -15896,8 +15896,8 @@ var WPlan = (function(){
           + '<td></td></tr>';
       }
       var cols = showAmt
-        ? '<th style="width:6%">序号</th><th style="width:20%">药名 / 耗材名</th><th style="width:12%">单付数量</th><th style="width:14%">' + d + '付总量</th><th style="width:7%">单位</th><th style="width:11%">单价</th><th style="width:15%">金额</th><th style="width:15%">备注</th>'
-        : '<th style="width:6%">序号</th><th style="width:20%">药名 / 耗材名</th><th style="width:16%">单付数量</th><th style="width:18%">' + d + '付总量</th><th style="width:8%">单位</th><th style="width:32%">备注</th>';
+        ? '<th style="width:8%">序号</th><th style="width:20%">药名 / 耗材名</th><th style="width:11%">单付数量</th><th style="width:13%">' + d + '付总量</th><th style="width:7%">单位</th><th style="width:11%">单价</th><th style="width:15%">金额</th><th style="width:15%">备注</th>'
+        : '<th style="width:8%">序号</th><th style="width:20%">药名 / 耗材名</th><th style="width:15%">单付数量</th><th style="width:17%">' + d + '付总量</th><th style="width:8%">单位</th><th style="width:32%">备注</th>';
       /* 合计行：前 6 列合并（序号→单价），金额落在「金额」列（第 7 列），备注列留空 —— 与表体列严格对齐 */
       var foot = showAmt
         ? ('<tfoot><tr><td colspan="6" style="text-align:right">合计</td><td class="c">¥' + money(blockTotal(b)) + '</td><td></td></tr></tfoot>')
