@@ -3919,6 +3919,25 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
 .page[data-page="stat"]{ background:var(--neutral-1); }
 .page[data-page="stat"] .stPage{ flex:1 1 auto; min-height:0; overflow:auto; padding:18px 22px 40px; }
 .stPage *{ box-sizing:border-box; }
+.stPage .stLock{ display:none; }
+.stPage.locked > *:not(#stLock){ display:none!important; }
+.stPage.locked #stLock{ display:flex; }
+.stLock{ flex:1 1 auto; min-height:0; align-items:center; justify-content:center; padding:24px; }
+.stLockBox{ width:min(380px,92%); background:var(--n-white); border:1px solid var(--neutral-2); border-radius:16px;
+  box-shadow:var(--shadow-1); padding:28px 26px; text-align:center; }
+.stLockIco{ width:52px; height:52px; margin:0 auto 12px; border-radius:50%; background:var(--neutral-1);
+  display:flex; align-items:center; justify-content:center; color:var(--neutral-6); }
+.stLockIco svg{ width:24px; height:24px; stroke:currentColor; fill:none; stroke-width:1.8;
+  stroke-linecap:round; stroke-linejoin:round; }
+.stLockTitle{ font-size:18px; font-weight:700; color:var(--neutral-title); }
+.stLockHint{ font-size:12px; color:var(--neutral-5); margin-top:5px; line-height:1.6; }
+.stLockForm{ display:flex; flex-direction:column; gap:8px; margin-top:16px; }
+.stLockForm input{ height:38px; border:1px solid var(--neutral-3); border-radius:9px; background:var(--n-white);
+  color:var(--neutral-ink); font-size:13px; padding:0 11px; font-family:inherit; }
+.stLockForm input:focus{ outline:none; border-color:var(--pri); box-shadow:0 0 0 3px var(--pri-soft); }
+.stLockForm .stBtn{ width:100%; height:38px; min-height:38px!important; }
+.stLockErr{ min-height:18px; margin-top:8px; font-size:11px; color:var(--danger); line-height:1.5; }
+.stLockBox .stLink{ margin-top:2px; font-size:11px; }
 .stHead{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
 .stTitle{ font-size:20px; font-weight:700; color:var(--neutral-title); letter-spacing:-.01em; white-space:nowrap; }
 .stTitle span{ font-size:13px; font-weight:500; color:var(--neutral-5); margin-left:6px; }
@@ -5271,6 +5290,37 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
 
       <section class="page" data-page="stat">
         <div class="pageBody stPage">
+          <div class="stLock" id="stLock">
+            <div class="stLockBox">
+              <div class="stLockIco">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              </div>
+              <div class="stLockTitle">统计数据已锁定</div>
+              <div class="stLockHint" id="stLockHint">请输入密码查看</div>
+
+              <div class="stLockForm" id="stPwForm">
+                <input type="password" id="stPwInput" maxlength="32" placeholder="请输入密码" autocomplete="off">
+                <button type="button" class="stBtn pri" id="stPwOk">解锁</button>
+              </div>
+
+              <div class="stLockForm" id="stPwSetForm" style="display:none">
+                <input type="password" id="stPwNew" maxlength="32" placeholder="设置密码（至少 4 位）" autocomplete="off">
+                <input type="password" id="stPwNew2" maxlength="32" placeholder="再输入一次" autocomplete="off">
+                <button type="button" class="stBtn pri" id="stPwSetOk">设置并进入</button>
+              </div>
+
+              <div class="stLockForm" id="stPwChangeForm" style="display:none">
+                <input type="password" id="stPwOld" maxlength="32" placeholder="当前密码" autocomplete="off">
+                <input type="password" id="stPwChg1" maxlength="32" placeholder="新密码（至少 4 位）" autocomplete="off">
+                <input type="password" id="stPwChg2" maxlength="32" placeholder="再输入一次" autocomplete="off">
+                <button type="button" class="stBtn pri" id="stPwChgOk">保存新密码</button>
+              </div>
+
+              <div class="stLockErr" id="stPwErr"></div>
+              <button type="button" class="stLink" id="stPwChangeLink">修改密码</button>
+            </div>
+          </div>
+
           <div class="stHead">
             <div class="stTitle">经营统计 <span id="stRangeLabel">今日</span></div>
             <div class="stSeg" id="stSeg">
@@ -5287,6 +5337,7 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
               <input type="date" id="stTo" class="stDate">
             </div>
             <span class="stSpacer"></span>
+            <button type="button" class="stBtn" id="stLockNow">锁定</button>
             <button type="button" class="stBtn pri" id="stExport">导出明细</button>
           </div>
 
@@ -9497,7 +9548,126 @@ var StatPage=(function(){
             prev:prevTotals(),detail:detail,meta:metaInfo(all,t),legacyDj:legacyDj};
   }
 
+  /* ---------- 统计页解锁 ---------- */
+  var _unlocked=false, _lockBound=false;
+  function hashPw(s){
+    var str='atian-stat:'+String(s||'');
+    var h1=0x811c9dc5>>>0, h2=0x9e3779b9>>>0, i, c;
+    for(i=0;i<str.length;i++){
+      c=str.charCodeAt(i);
+      h1=((h1*33)^c)>>>0;
+      h2=((h2*131)^(c+0x9e37))>>>0;
+    }
+    return ('00000000'+h1.toString(16)).slice(-8)+('00000000'+h2.toString(16)).slice(-8);
+  }
+  function hasPw(){ return !!(SET && SET.statPwHash); }
+  function savePw(h){
+    SET.statPwHash=h;
+    try{ RX_STORE.setItem(LS_SET, JSON.stringify(SET)); }catch(e){}
+  }
+  function lockClass(on){
+    var el=document.querySelector('.page[data-page="stat"] .stPage');
+    if(!el) return;
+    if(on) el.classList.add('locked'); else el.classList.remove('locked');
+  }
+  function clearView(){
+    var ids=['stKpis','stTrend','stHours','stMix','stDose','stTopDrugs','stDetailWrap','stNotice','stMemoList','stMemoStock'];
+    for(var i=0;i<ids.length;i++){ var el=$(ids[i]); if(el) el.innerHTML=''; }
+    var txt=['stTrendHint','stHoursHint','stMixHint','stDoseHint','stTopHint','stDetailCount','stMemoCount','stRangeLabel'];
+    for(var j=0;j<txt.length;j++){ var t=$(txt[j]); if(t) t.textContent=''; }
+  }
+  function lockErr(msg){ var el=$('stPwErr'); if(el) el.textContent=msg||''; }
+  function focusLater(id){
+    setTimeout(function(){
+      try{
+        var pg=document.querySelector('.page[data-page="stat"]');
+        if(pg && pg.classList.contains('on')){ var el=$(id); if(el) el.focus(); }
+      }catch(e){}
+    },40);
+  }
+  function showLock(){
+    lockClass(true); clearView();
+    $('stPwForm').style.display='';
+    $('stPwSetForm').style.display='none';
+    $('stPwChangeForm').style.display='none';
+    $('stPwChangeLink').style.display=hasPw()?'':'none';
+    $('stPwChangeLink').textContent='修改密码';
+    $('stLockHint').textContent='请输入密码查看';
+    lockErr('');
+    var inp=$('stPwInput'); if(inp) inp.value='';
+    focusLater('stPwInput');
+  }
+  function showSetPw(){
+    lockClass(true); clearView();
+    $('stPwForm').style.display='none';
+    $('stPwSetForm').style.display='';
+    $('stPwChangeForm').style.display='none';
+    $('stPwChangeLink').style.display='none';
+    $('stLockHint').textContent='首次使用，请先设置统计页密码';
+    lockErr('');
+    focusLater('stPwNew');
+  }
+  function showChange(){
+    lockClass(true);
+    $('stPwForm').style.display='none';
+    $('stPwSetForm').style.display='none';
+    $('stPwChangeForm').style.display='';
+    $('stLockHint').textContent='修改统计页密码';
+    $('stPwChangeLink').textContent='返回解锁';
+    lockErr('');
+    $('stPwOld').value=''; $('stPwChg1').value=''; $('stPwChg2').value='';
+    focusLater('stPwOld');
+  }
+  function unlockOk(){
+    _unlocked=true;
+    lockClass(false);
+    lockErr('');
+    render();
+  }
+  function doUnlock(){
+    if(!hasPw()){ showSetPw(); return; }
+    var v=$('stPwInput').value;
+    if(!v){ lockErr('请输入密码'); return; }
+    if(hashPw(v)!==SET.statPwHash){ lockErr('密码不对，请重试'); return; }
+    unlockOk();
+  }
+  function doSetPw(){
+    var a=$('stPwNew').value, b=$('stPwNew2').value;
+    if(String(a).length<4){ lockErr('密码至少 4 位'); return; }
+    if(a!==b){ lockErr('两次输入不一致'); return; }
+    savePw(hashPw(a));
+    try{ toast('统计页密码已设置'); }catch(e){}
+    unlockOk();
+  }
+  function doChangePw(){
+    if(hashPw($('stPwOld').value)!==SET.statPwHash){ lockErr('当前密码不对'); return; }
+    var a=$('stPwChg1').value, b=$('stPwChg2').value;
+    if(String(a).length<4){ lockErr('新密码至少 4 位'); return; }
+    if(a!==b){ lockErr('两次输入不一致'); return; }
+    savePw(hashPw(a));
+    try{ toast('密码已修改'); }catch(e){}
+    unlockOk();
+  }
+  function lock(){
+    _unlocked=false;
+    if(hasPw()) showLock(); else showSetPw();
+  }
+  function bindLock(){
+    if(_lockBound) return; _lockBound=true;
+    if($('stPwOk')) $('stPwOk').onclick=doUnlock;
+    if($('stPwInput')) $('stPwInput').onkeydown=function(e){ if(e.keyCode===13){ e.preventDefault(); doUnlock(); } };
+    if($('stPwSetOk')) $('stPwSetOk').onclick=doSetPw;
+    if($('stPwNew2')) $('stPwNew2').onkeydown=function(e){ if(e.keyCode===13){ e.preventDefault(); doSetPw(); } };
+    if($('stPwChgOk')) $('stPwChgOk').onclick=doChangePw;
+    if($('stPwChg2')) $('stPwChg2').onkeydown=function(e){ if(e.keyCode===13){ e.preventDefault(); doChangePw(); } };
+    if($('stPwChangeLink')) $('stPwChangeLink').onclick=function(){
+      if($('stPwChangeForm').style.display==='none') showChange(); else showLock();
+    };
+    if($('stLockNow')) $('stLockNow').onclick=lock;
+  }
+
   function render(){
+    if(!_unlocked) return;
     var ctx=build(); _ctx=ctx;
     var label={today:'今日',week:'本周',month:'本月',year:'本年',last12:'近12月',custom:'自定义'}[RANGE]||'今日';
     if(RANGE==='today'){
@@ -9560,6 +9730,7 @@ var StatPage=(function(){
 
   function bind(){
     if(_bound) return; _bound=true;
+    bindLock();
     var seg=$('stSeg');
     if(seg) seg.onclick=function(e){
       var t=e.target;
@@ -9578,9 +9749,11 @@ var StatPage=(function(){
     if(!$('stKpis')) return;
     if(!_bound) bind();
     if(!FROM) setRange('today', true);
+    if(!hasPw()){ showSetPw(); return; }
+    if(!_unlocked){ showLock(); return; }
     render();
   }
-  return { ensure:ensure, render:render, setRange:setRange };
+  return { ensure:ensure, render:render, setRange:setRange, lock:lock };
 })();
 
 /* ================= 重要客人（专属药价 · 改价历史 · 处方统计） =================
@@ -14663,6 +14836,7 @@ function navGo(key, pushHash){
      在别的页改过价 / 进过货后切回来立刻是最新值。 */
   if(key==='daily'){ try{ renderDrugList(); }catch(e){ console.warn('目录刷新失败:', e); } }
   if(key==='stat'){ try{ StatPage.ensure(); }catch(e){ console.warn('StatPage', e); } }
+  else { try{ StatPage.lock(); }catch(e){} }
   if(pushHash!==false){
     var hs='#'+key;
     if(location.hash!==hs){ try{ location.hash=hs; }catch(e){} }
