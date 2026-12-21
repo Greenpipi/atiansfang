@@ -3500,23 +3500,25 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
   background:var(--neutral-1); border-radius:12px; min-height:180px; }
 .wp-pay-body img{ display:block; max-width:100%; height:auto; box-shadow:var(--shadow-1); border-radius:6px; }
 /* 导图弹窗：导图 / 清单表格 切换 + 清单预览 */
-.wp-pay-tabs{ display:flex; align-items:center; gap:8px; padding:10px 12px 0; }
+.wp-pay-tabs{ align-items:center; flex-wrap:wrap; }
 .wp-pay-tabs .spacer{ flex:1; }
+.wp-pay-amtck{ display:flex; align-items:center; gap:6px; font-size:13px; color:var(--neutral-6); cursor:pointer; user-select:none; }
+.wp-pay-amtck input{ width:15px; height:15px; accent-color:#111; cursor:pointer; }
 .wp-pay-body.is-list{ display:block; align-items:stretch; justify-content:flex-start; background:#fff; }
 .wp-pay-list{ width:100%; color:var(--neutral-title); }
 .wp-pay-list-h{ font-size:14px; font-weight:700; margin:0 0 8px; text-align:center; }
 .wp-pay-bk{ margin-bottom:12px; }
-.wp-pay-bkh{ display:flex; gap:12px; align-items:center; font-size:12px; color:var(--neutral-5);
+.wp-pay-bkh{ display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; font-size:12px; color:var(--neutral-5);
   background:#f2f4f6; border:1px solid #d5d8dc; border-radius:5px 5px 0 0; padding:6px 8px; }
 .wp-pay-bkh b{ color:var(--neutral-title); font-size:13px; }
 .wp-pay-bkh .amt{ margin-left:auto; font-weight:700; color:var(--pri-deep); }
-.wp-pay-list .lstbl{ width:100%; border-collapse:collapse; font-size:12px; }
-.wp-pay-list .lstbl th,.wp-pay-list .lstbl td{ border:1px solid #c9ccd1; padding:4px 5px; }
+.wp-pay-list .lstbl{ width:100%; border-collapse:collapse; font-size:12px; table-layout:fixed; }
+.wp-pay-list .lstbl th,.wp-pay-list .lstbl td{ border:1px solid #c9ccd1; padding:4px 5px; word-break:break-all; line-height:1.35; }
 .wp-pay-list .lstbl th{ background:#f2f4f6; font-weight:700; text-align:center; }
 .wp-pay-list .lstbl td.c{ text-align:center; }
 .wp-pay-list .lstbl td.r{ text-align:right; }
 .wp-pay-list .lstbl td.nm{ font-weight:700; }
-.wp-pay-sum{ text-align:right; font-weight:700; margin-top:4px; font-size:12px; }
+.wp-pay-list .lstbl tfoot td{ background:#f7f8f9; font-weight:700; }
 /* ===== 自建日历（2026-10-31：全站替换浏览器原生日期控件，品牌绿） ===== */
 .cal-input{ cursor:pointer; caret-color:transparent; }
 .cal-input[readonly]{ background:var(--n-white)!important; color:var(--neutral-title)!important; }
@@ -4526,13 +4528,18 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
         <div class="modal" id="wpPayModal">
           <div class="wp-mw wp-pay-mw">
             <div class="wp-mh"><span id="wpPayTitle">批量结款 · 结款明细</span> <button class="x" type="button" onclick="WPlan.closeModal('wpPayModal')">×</button></div>
-            <div class="wp-pay-tabs" id="wpPayTabs" style="display:none">
-              <button id="wpPayTabImg" class="btn sm pri" type="button" onclick="WPlan.payView('img')">导图</button>
-              <button id="wpPayTabList" class="btn sm" type="button" onclick="WPlan.payView('list')">清单表格</button>
-              <span class="spacer"></span>
-              <button id="wpPayPrintBtn" class="btn sm pri" type="button" style="display:none" onclick="WPlan.printPayList()">打印清单</button>
+            <div class="wp-mb">
+              <div class="wp-reuse-tabs wp-pay-tabs" id="wpPayTabs" style="display:none">
+                <button id="wpPayTabImg" type="button" class="on" onclick="WPlan.payView('img')">导图</button>
+                <button id="wpPayTabList" type="button" onclick="WPlan.payView('list')">清单表格</button>
+                <span class="spacer"></span>
+                <label class="wp-pay-amtck" id="wpPayAmtWrap" style="display:none">
+                  <input type="checkbox" id="wpPayShowAmt" checked onchange="WPlan.payShowAmt(this.checked)">显示金额
+                </label>
+                <button id="wpPayPrintBtn" class="btn sm pri" type="button" style="display:none" onclick="WPlan.printPayList()">打印清单</button>
+              </div>
+              <div class="wp-pay-body" id="wpPayBody"><div class="wp-empty">正在生成…</div></div>
             </div>
-            <div class="wp-mb"><div class="wp-pay-body" id="wpPayBody"><div class="wp-empty">正在生成…</div></div></div>
             <div class="wp-mb-actions">
               <button class="btn" type="button" onclick="WPlan.closeModal('wpPayModal')">关闭</button>
               <button class="btn" type="button" onclick="WPlan.copyPay()">复制图片</button>
@@ -14682,6 +14689,7 @@ var WPlan = (function(){
   var _payBlob = null;        /* 批量结款图片 blob */
   var _imgName = '';          /* 下载图片的文件名 */
   var _payView = 'img';       /* 导图弹窗视图：img=图片，list=清单表格 */
+  var _payShowAmt = true;     /* 清单是否显示金额（单价/金额列、合计）；不勾选则打印也不带金额 */
   var _payOrder = null;       /* 当前导图/清单对应的订单 */
   var _payBlocks = null;      /* 指定小订单（单方导出时），null=整单 */
   var _payImgData = '';       /* 已生成的表格图片 dataURL */
@@ -15800,6 +15808,8 @@ var WPlan = (function(){
     _payBlob = null;
     _imgName = safeFile((dishOf(o) || '订单') + '_' + ((blocks && blocks.length === 1) ? (blocks[0].title || '单方') : '整单') + '.png');
     _payOrder = o; _payBlocks = blocks || null; _payImgData = ''; _payView = 'img';
+    _payShowAmt = true;
+    var ck = document.getElementById('wpPayShowAmt'); if(ck) ck.checked = true;
     var tt = document.getElementById('wpPayTitle'); if(tt) tt.textContent = '订单明细';
     var tb = document.getElementById('wpPayTabs'); if(tb) tb.style.display = '';
     updatePayTabs();
@@ -15816,10 +15826,16 @@ var WPlan = (function(){
   /* ---- 导图弹窗：切换「导图 / 清单表格」，清单可直接打印（与日常打印清单同一条助手链路） ---- */
   function updatePayTabs(){
     var a = document.getElementById('wpPayTabImg'), b = document.getElementById('wpPayTabList');
-    var pr = document.getElementById('wpPayPrintBtn');
-    if(a) a.className = 'btn sm' + (_payView === 'img' ? ' pri' : '');
-    if(b) b.className = 'btn sm' + (_payView === 'list' ? ' pri' : '');
-    if(pr) pr.style.display = (_payView === 'list') ? '' : 'none';
+    var pr = document.getElementById('wpPayPrintBtn'), aw = document.getElementById('wpPayAmtWrap');
+    var isList = (_payView === 'list');
+    if(a) a.className = isList ? '' : 'on';
+    if(b) b.className = isList ? 'on' : '';
+    if(pr) pr.style.display = isList ? '' : 'none';
+    if(aw) aw.style.display = isList ? '' : 'none';
+  }
+  function payShowAmt(on){
+    _payShowAmt = !!on;
+    if(_payView === 'list') renderPayBody();
   }
   function payView(v){
     _payView = (v === 'list') ? 'list' : 'img';
@@ -15837,10 +15853,13 @@ var WPlan = (function(){
                                    : '<div class="wp-empty">正在生成表格图片…</div>';
     }
   }
-  /* 清单表格：单付数量、N付总量、单位、单价、金额、备注；每张药方一段，含快递/加工与合计 */
+  /* 清单表格：单付数量、N付总量、单位、备注；勾选「显示金额」才带单价/金额/合计。
+     合计放进表格 tfoot，打印时也在表格内。每张药方一段。 */
   function payListHTML(){
     var o = _payOrder; if(!o) return '<div class="wp-empty">没有可预览的药方</div>';
     var bs = (_payBlocks && _payBlocks.length) ? _payBlocks : (o.blocks || []), k, j;
+    var showAmt = _payShowAmt !== false;
+    var nCol = showAmt ? 8 : 6;
     var h = '<div class="wp-pay-list"><div class="wp-pay-list-h">' + esc(dishOf(o))
       + (o.guest ? (' · ' + esc(o.guest)) : '') + (o.date ? (' · ' + esc(o.date)) : '') + '</div>';
     for(k=0;k<bs.length;k++){
@@ -15856,31 +15875,38 @@ var WPlan = (function(){
           + '<td class="r">' + (it.zibei ? '自备' : qtyText(perQ)) + '</td>'
           + '<td class="r">' + (it.zibei ? '—' : qtyText(totQ)) + '</td>'
           + '<td class="c">' + esc(unit) + '</td>'
-          + '<td class="r">' + (it.zibei || it.price == null ? '' : money(n(it.price))) + '</td>'
-          + '<td class="r">' + (it.zibei ? '' : money(amt)) + '</td>'
+          + (showAmt ? ('<td class="r">' + (it.zibei || it.price == null ? '' : money(n(it.price))) + '</td>'
+                     + '<td class="r">' + (it.zibei ? '' : money(amt)) + '</td>') : '')
           + '<td>' + esc(it.rm || '') + '</td></tr>';
       }
-      if(!rows) rows = '<tr><td colspan="8" class="c" style="color:#999">（药方为空）</td></tr>';
-      var sFee = blockShipFee(b);
-      if(sFee > 0) rows += '<tr><td class="c"></td><td class="nm">快递费</td><td class="r">1</td><td class="r">1</td><td class="c">—</td>'
-        + '<td class="r">' + money(sFee) + '</td><td class="r">' + money(sFee) + '</td><td></td></tr>';
+      if(!rows) rows = '<tr><td colspan="' + nCol + '" class="c" style="color:#999">（药方为空）</td></tr>';
+      if(showAmt){
+        var sFee = blockShipFee(b);
+        if(sFee > 0) rows += '<tr><td class="c"></td><td class="nm">快递费</td><td class="r">1</td><td class="r">1</td><td class="c">—</td>'
+          + '<td class="r">' + money(sFee) + '</td><td class="r">' + money(sFee) + '</td><td></td></tr>';
+      }
+      /* 加工行：隐藏金额时仍保留加工方式与数量（只是不带单价/金额） */
       var pcs = (b.proc || []);
       for(j=0;j<pcs.length;j++){
         var pc = pcs[j], pa = Math.max(0, n(pc && pc.amt)), pn = String((pc && pc.n) || '').trim();
         if(!pn && pa <= 0) continue;
         rows += '<tr><td class="c"></td><td class="nm">' + esc(pn || '加工') + '</td><td class="r">' + (pc && pc.qty != null ? esc(String(n(pc.qty))) : '1') + '</td><td class="r">—</td><td class="c">—</td>'
-          + '<td class="r">' + money(pc && pc.price != null ? n(pc.price) : pa) + '</td><td class="r">' + money(pa) + '</td><td></td></tr>';
+          + (showAmt ? ('<td class="r">' + money(pc && pc.price != null ? n(pc.price) : pa) + '</td><td class="r">' + money(pa) + '</td>') : '')
+          + '<td></td></tr>';
       }
+      var cols = showAmt
+        ? '<th style="width:5%">序号</th><th>药名 / 耗材名</th><th style="width:10%">单付数量</th><th style="width:13%">' + d + '付总量</th><th style="width:6%">单位</th><th style="width:10%">单价</th><th style="width:12%">金额</th><th style="width:14%">备注</th>'
+        : '<th style="width:5%">序号</th><th>药名 / 耗材名</th><th style="width:13%">单付数量</th><th style="width:16%">' + d + '付总量</th><th style="width:8%">单位</th><th style="width:20%">备注</th>';
+      var foot = showAmt
+        ? ('<tfoot><tr><td colspan="' + (nCol - 1) + '" style="text-align:right">合计</td><td class="r">¥' + money(blockTotal(b)) + '</td></tr></tfoot>')
+        : '';
       h += '<div class="wp-pay-bk"><div class="wp-pay-bkh"><b>' + esc(b.title || ('药方' + (k+1))) + '</b>'
         + '<span>日期 ' + esc(blockDate(o, b) || '—') + '</span>'
         + '<span>付数 ' + d + '</span>'
         + (b.ship ? ('<span>配送 ' + esc(b.ship) + '</span>') : '')
-        + '<span class="amt">¥' + money(blockTotal(b)) + '</span></div>'
-        + '<table class="lstbl"><thead><tr><th style="width:5%">序号</th><th>药名 / 耗材名</th>'
-        + '<th style="width:10%">单付数量</th><th style="width:13%">' + d + '付总量</th>'
-        + '<th style="width:6%">单位</th><th style="width:10%">单价</th><th style="width:12%">金额</th><th style="width:14%">备注</th></tr></thead><tbody>'
-        + rows + '</tbody></table>'
-        + '<div class="wp-pay-sum">合计 ¥' + money(blockTotal(b)) + '</div></div>';
+        + (showAmt ? ('<span class="amt">¥' + money(blockTotal(b)) + '</span>') : '')
+        + '</div>'
+        + '<table class="lstbl"><thead><tr>' + cols + '</tr></thead><tbody>' + rows + '</tbody>' + foot + '</table></div>';
     }
     h += '</div>';
     return h;
@@ -15899,7 +15925,7 @@ var WPlan = (function(){
       + '.lstbl th,.lstbl td{border:1px solid #666;padding:2px 3px;word-break:break-all;line-height:1.3}'
       + '.lstbl th{background:#eee;font-weight:700;text-align:center}'
       + '.lstbl td.c{text-align:center}.lstbl td.r{text-align:right}.lstbl td.nm{font-weight:700}'
-      + '.wp-pay-sum{text-align:right;font-weight:700;margin-top:3px;font-size:10.5px}'
+      + '.lstbl tfoot td{background:#eee;font-weight:700}'
       + '@page{size:148mm 210mm;margin:8mm}';
   }
   /* 打印清单：优先打印助手（不弹浏览器窗口），没连上再退浏览器打印 */
@@ -17908,7 +17934,7 @@ var WPlan = (function(){
     openPlan: openPlan, closePlan: closePlan, exportPlanWord: exportPlanWord,
     openPay: openPay, copyPay: copyPay, downloadPay: downloadPay,
     exportOrderImage: exportOrderImage, exportBlockImage: exportBlockImage,
-    payView: payView, printPayList: printPayList,
+    payView: payView, payShowAmt: payShowAmt, printPayList: printPayList,
     setBlockDate: setBlockDate, setBlockShip: setBlockShip, setBlockShipFee: setBlockShipFee, setBlockSaveCommon: setBlockSaveCommon,
     setGuest: setGuest, commitGuest: commitGuest, setDate: setDate, toggleFy: toggleFy, addBlock: addBlock, delBlock: delBlock,
     toggleFold: toggleFold, sortBlocks: sortBlocks, toggleFoldAll: toggleFoldAll,
