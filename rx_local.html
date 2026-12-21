@@ -15873,26 +15873,26 @@ var WPlan = (function(){
         var perQ = it.zibei ? 0 : (d > 0 ? totQ / d : totQ);
         var amt = it.zibei ? 0 : (it.price == null ? 0 : n(it.price) * totQ);
         rows += '<tr><td class="c">' + sn + '</td><td class="nm">' + esc(it.disp || it.name || '') + (it.sfx ? '<span style="color:#888">' + esc(it.sfx) + '</span>' : '') + '</td>'
-          + '<td class="r">' + (it.zibei ? '自备' : qtyText(perQ)) + '</td>'
-          + '<td class="r">' + (it.zibei ? '—' : qtyText(totQ)) + '</td>'
+          + '<td class="c">' + (it.zibei ? '自备' : qtyText(perQ)) + '</td>'
+          + '<td class="c">' + (it.zibei ? '—' : qtyText(totQ)) + '</td>'
           + '<td class="c">' + esc(unit) + '</td>'
-          + (showAmt ? ('<td class="r">' + (it.zibei || it.price == null ? '' : money(n(it.price))) + '</td>'
-                     + '<td class="r">' + (it.zibei ? '' : money(amt)) + '</td>') : '')
+          + (showAmt ? ('<td class="c">' + (it.zibei || it.price == null ? '' : money(n(it.price))) + '</td>'
+                     + '<td class="c">' + (it.zibei ? '' : money(amt)) + '</td>') : '')
           + '<td>' + esc(it.rm || '') + '</td></tr>';
       }
       if(!rows) rows = '<tr><td colspan="' + nCol + '" class="c" style="color:#999">（药方为空）</td></tr>';
       if(showAmt){
         var sFee = blockShipFee(b);
-        if(sFee > 0) rows += '<tr><td class="c"></td><td class="nm">快递费</td><td class="r">1</td><td class="r">1</td><td class="c">—</td>'
-          + '<td class="r">' + money(sFee) + '</td><td class="r">' + money(sFee) + '</td><td></td></tr>';
+        if(sFee > 0) rows += '<tr><td class="c"></td><td class="nm">快递费</td><td class="c">1</td><td class="c">1</td><td class="c">—</td>'
+          + '<td class="c">' + money(sFee) + '</td><td class="c">' + money(sFee) + '</td><td></td></tr>';
       }
       /* 加工行：隐藏金额时仍保留加工方式与数量（只是不带单价/金额） */
       var pcs = (b.proc || []);
       for(j=0;j<pcs.length;j++){
         var pc = pcs[j], pa = Math.max(0, n(pc && pc.amt)), pn = String((pc && pc.n) || '').trim();
         if(!pn && pa <= 0) continue;
-        rows += '<tr><td class="c"></td><td class="nm">' + esc(pn || '加工') + '</td><td class="r">' + (pc && pc.qty != null ? esc(String(n(pc.qty))) : '1') + '</td><td class="r">—</td><td class="c">—</td>'
-          + (showAmt ? ('<td class="r">' + money(pc && pc.price != null ? n(pc.price) : pa) + '</td><td class="r">' + money(pa) + '</td>') : '')
+        rows += '<tr><td class="c"></td><td class="nm">' + esc(pn || '加工') + '</td><td class="c">' + (pc && pc.qty != null ? esc(String(n(pc.qty))) : '1') + '</td><td class="c">—</td><td class="c">—</td>'
+          + (showAmt ? ('<td class="c">' + money(pc && pc.price != null ? n(pc.price) : pa) + '</td><td class="c">' + money(pa) + '</td>') : '')
           + '<td></td></tr>';
       }
       var cols = showAmt
@@ -15900,7 +15900,7 @@ var WPlan = (function(){
         : '<th style="width:6%">序号</th><th>药名 / 耗材名</th><th style="width:15%">单付数量</th><th style="width:17%">' + d + '付总量</th><th style="width:8%">单位</th><th style="width:14%">备注</th>';
       /* 合计行：前 6 列合并（序号→单价），金额落在「金额」列（第 7 列），备注列留空 —— 与表体列严格对齐 */
       var foot = showAmt
-        ? ('<tfoot><tr><td colspan="6" style="text-align:right">合计</td><td class="r">¥' + money(blockTotal(b)) + '</td><td></td></tr></tfoot>')
+        ? ('<tfoot><tr><td colspan="6" style="text-align:right">合计</td><td class="c">¥' + money(blockTotal(b)) + '</td><td></td></tr></tfoot>')
         : '';
       h += '<div class="wp-pay-bk"><div class="wp-pay-bkh"><b>' + esc(b.title || ('药方' + (k+1))) + '</b>'
         + '<span>日期 ' + esc(blockDate(o, b) || '—') + '</span>'
