@@ -14906,6 +14906,7 @@ var WPlan = (function(){
   var _payOrder = null;       /* 当前导图/清单对应的订单 */
   var _payBlocks = null;      /* 指定小订单（单方导出时），null=整单 */
   var _payImgData = '';       /* 已生成的表格图片 dataURL */
+  var _payListBlob = null;    /* 清单表格图片 blob（复制/下载用） */
   var _ac = null;             /* 药名内联检索：{ bid, i, el, list:[], idx } */
   var _acSilent = false;      /* 选药后聚焦回填时，抑制下一次聚焦自动弹层 */
   /* ---- 医生注册表：只收录在打印页输入/选过的医生，无预置 ----
@@ -15860,7 +15861,7 @@ var WPlan = (function(){
     if(!list.length){ toastErr('请先勾选要结款的单据'); return; }
     _payBlob = null;
     _imgName = '';
-    _payOrder = null; _payBlocks = null; _payImgData = ''; _payView = 'img';
+    _payOrder = null; _payBlocks = null; _payImgData = ''; _payView = 'img'; _payListBlob = null;
     var tb = document.getElementById('wpPayTabs'); if(tb) tb.style.display = 'none';
     var tt = document.getElementById('wpPayTitle'); if(tt) tt.textContent = '批量结款 · 结款明细';
     var body = document.getElementById('wpPayBody');
@@ -15872,21 +15873,35 @@ var WPlan = (function(){
       if(body) body.innerHTML = '<img src="' + data + '" alt="结款明细">';
     });
   }
+  /* 复制 / 下载：清单视图用清单表格图片，导图视图用原表格图片 */
+  function payBlobNow(){ return (_payView === 'list') ? _payListBlob : _payBlob; }
   function copyPay(){
-    if(!_payBlob){ toastErr('结款图片还在生成，请稍候'); return; }
+    var blob = payBlobNow();
+    if(!blob){
+      if(_payView === 'list'){ toastErr('清单图片正在生成，请稍候'); buildPayListImage(); }
+      else { toastErr('结款图片还在生成，请稍候'); }
+      return;
+    }
     if(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem){
-      navigator.clipboard.write([new ClipboardItem({'image/png': _payBlob})])
-        .then(function(){ toast('结款图片已复制，可直接粘贴发给客户'); })
+      navigator.clipboard.write([new ClipboardItem({'image/png': blob})])
+        .then(function(){ toast(_payView === 'list' ? '清单图片已复制' : '结款图片已复制，可直接粘贴发给客户'); })
         .catch(function(){ downloadPay(); });
     }else{
       downloadPay();
     }
   }
   function downloadPay(){
-    if(!_payBlob){ toastErr('结款图片还在生成，请稍候'); return; }
+    var blob = payBlobNow();
+    if(!blob){
+      if(_payView === 'list'){ toastErr('清单图片正在生成，请稍候'); buildPayListImage(); }
+      else { toastErr('结款图片还在生成，请稍候'); }
+      return;
+    }
+    var name = _imgName || ('结款明细_' + nowStr().slice(0,10).replace(/-/g, '') + '.png');
+    if(_payView === 'list') name = name.replace(/\.png$/i, '') + '_清单.png';
     var a = document.createElement('a');
-    a.href = URL.createObjectURL(_payBlob);
-    a.download = _imgName || ('结款明细_' + nowStr().slice(0,10).replace(/-/g, '') + '.png');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
     toast('已下载图片');
@@ -16029,7 +16044,7 @@ var WPlan = (function(){
     if(!(o.blocks || []).length){ toastErr('本单还没有药方'); return; }
     _payBlob = null;
     _imgName = safeFile((dishOf(o) || '订单') + '_' + ((blocks && blocks.length === 1) ? (blocks[0].title || '单方') : '整单') + '.png');
-    _payOrder = o; _payBlocks = blocks || null; _payImgData = ''; _payView = 'img';
+    _payOrder = o; _payBlocks = blocks || null; _payImgData = ''; _payView = 'img'; _payListBlob = null;
     _payShowAmt = true;
     var ck = document.getElementById('wpPayShowAmt'); if(ck) ck.checked = true;
     var tt = document.getElementById('wpPayTitle'); if(tt) tt.textContent = '订单明细';
@@ -16069,11 +16084,43 @@ var WPlan = (function(){
     if(_payView === 'list'){
       body.classList.add('is-list');
       body.innerHTML = payListHTML();
+      _payListBlob = null;
+      buildPayListImage();          /* 生成清单图片，供复制/下载使用 */
     }else{
       body.classList.remove('is-list');
       body.innerHTML = _payImgData ? ('<img src="' + _payImgData + '" alt="订单明细">')
                                    : '<div class="wp-empty">正在生成表格图片…</div>';
     }
+  }
+  /* 把清单表格渲成 PNG（复制/下载用）：先量高度，再走 SVG foreignObject → canvas */
+  function buildPayListImage(){
+    if(!_payOrder) return;
+    try{
+      var W = 900, css = payListCSS() + '*{box-sizing:border-box}'
+        + 'body,.wp-pay-list{font-family:"PingFang SC","Microsoft YaHei",Arial,sans-serif}';
+      var holder = document.createElement('div');
+      holder.style.cssText = 'position:fixed;left:-99999px;top:0;width:' + W + 'px;background:#fff;padding:16px;box-sizing:border-box;';
+      holder.innerHTML = '<style>' + css + '</style>' + payListHTML();
+      document.body.appendChild(holder);
+      var H = Math.max(160, holder.scrollHeight);
+      var inner = '<div xmlns="http://www.w3.org/1999/xhtml" style="width:' + W + 'px;background:#fff;padding:16px">'
+        + '<style>' + css + '</style>' + payListHTML() + '</div>';
+      document.body.removeChild(holder);
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '">'
+        + '<foreignObject x="0" y="0" width="100%" height="100%">' + inner + '</foreignObject></svg>';
+      var img = new Image();
+      img.onload = function(){
+        try{
+          var cv = document.createElement('canvas');
+          cv.width = W * 2; cv.height = H * 2;
+          var g = cv.getContext('2d');
+          g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+          g.drawImage(img, 0, 0, cv.width, cv.height);
+          cv.toBlob(function(blob){ if(blob) _payListBlob = blob; }, 'image/png');
+        }catch(e){}
+      };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }catch(e){}
   }
   /* 清单表格：单付数量、N付总量、单位、备注；勾选「显示金额」才带单价/金额/合计。
      合计放进表格 tfoot，打印时也在表格内。每张药方一段。 */
