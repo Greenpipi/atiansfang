@@ -3499,6 +3499,24 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
 .wp-pay-body{ display:flex; align-items:center; justify-content:center; padding:12px;
   background:var(--neutral-1); border-radius:12px; min-height:180px; }
 .wp-pay-body img{ display:block; max-width:100%; height:auto; box-shadow:var(--shadow-1); border-radius:6px; }
+/* 导图弹窗：导图 / 清单表格 切换 + 清单预览 */
+.wp-pay-tabs{ display:flex; align-items:center; gap:8px; padding:10px 12px 0; }
+.wp-pay-tabs .spacer{ flex:1; }
+.wp-pay-body.is-list{ display:block; align-items:stretch; justify-content:flex-start; background:#fff; }
+.wp-pay-list{ width:100%; color:var(--neutral-title); }
+.wp-pay-list-h{ font-size:14px; font-weight:700; margin:0 0 8px; text-align:center; }
+.wp-pay-bk{ margin-bottom:12px; }
+.wp-pay-bkh{ display:flex; gap:12px; align-items:center; font-size:12px; color:var(--neutral-5);
+  background:#f2f4f6; border:1px solid #d5d8dc; border-radius:5px 5px 0 0; padding:6px 8px; }
+.wp-pay-bkh b{ color:var(--neutral-title); font-size:13px; }
+.wp-pay-bkh .amt{ margin-left:auto; font-weight:700; color:var(--pri-deep); }
+.wp-pay-list .lstbl{ width:100%; border-collapse:collapse; font-size:12px; }
+.wp-pay-list .lstbl th,.wp-pay-list .lstbl td{ border:1px solid #c9ccd1; padding:4px 5px; }
+.wp-pay-list .lstbl th{ background:#f2f4f6; font-weight:700; text-align:center; }
+.wp-pay-list .lstbl td.c{ text-align:center; }
+.wp-pay-list .lstbl td.r{ text-align:right; }
+.wp-pay-list .lstbl td.nm{ font-weight:700; }
+.wp-pay-sum{ text-align:right; font-weight:700; margin-top:4px; font-size:12px; }
 /* ===== 自建日历（2026-10-31：全站替换浏览器原生日期控件，品牌绿） ===== */
 .cal-input{ cursor:pointer; caret-color:transparent; }
 .cal-input[readonly]{ background:var(--n-white)!important; color:var(--neutral-title)!important; }
@@ -4507,7 +4525,13 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
         <!-- 批量结款：生成的结款明细图片（可复制 / 下载，发客户核对付款） -->
         <div class="modal" id="wpPayModal">
           <div class="wp-mw wp-pay-mw">
-            <div class="wp-mh">批量结款 · 结款明细 <button class="x" type="button" onclick="WPlan.closeModal('wpPayModal')">×</button></div>
+            <div class="wp-mh"><span id="wpPayTitle">批量结款 · 结款明细</span> <button class="x" type="button" onclick="WPlan.closeModal('wpPayModal')">×</button></div>
+            <div class="wp-pay-tabs" id="wpPayTabs" style="display:none">
+              <button id="wpPayTabImg" class="btn sm pri" type="button" onclick="WPlan.payView('img')">导图</button>
+              <button id="wpPayTabList" class="btn sm" type="button" onclick="WPlan.payView('list')">清单表格</button>
+              <span class="spacer"></span>
+              <button id="wpPayPrintBtn" class="btn sm pri" type="button" style="display:none" onclick="WPlan.printPayList()">打印清单</button>
+            </div>
             <div class="wp-mb"><div class="wp-pay-body" id="wpPayBody"><div class="wp-empty">正在生成…</div></div></div>
             <div class="wp-mb-actions">
               <button class="btn" type="button" onclick="WPlan.closeModal('wpPayModal')">关闭</button>
@@ -14657,6 +14681,10 @@ var WPlan = (function(){
   var _planKey = '';          /* 当前展开的计划汇总 */
   var _payBlob = null;        /* 批量结款图片 blob */
   var _imgName = '';          /* 下载图片的文件名 */
+  var _payView = 'img';       /* 导图弹窗视图：img=图片，list=清单表格 */
+  var _payOrder = null;       /* 当前导图/清单对应的订单 */
+  var _payBlocks = null;      /* 指定小订单（单方导出时），null=整单 */
+  var _payImgData = '';       /* 已生成的表格图片 dataURL */
   var _ac = null;             /* 药名内联检索：{ bid, i, el, list:[], idx } */
   var _acSilent = false;      /* 选药后聚焦回填时，抑制下一次聚焦自动弹层 */
   /* ---- 医生注册表：只收录在打印页输入/选过的医生，无预置 ----
@@ -15602,8 +15630,11 @@ var WPlan = (function(){
     if(!list.length){ toastErr('请先勾选要结款的单据'); return; }
     _payBlob = null;
     _imgName = '';
+    _payOrder = null; _payBlocks = null; _payImgData = ''; _payView = 'img';
+    var tb = document.getElementById('wpPayTabs'); if(tb) tb.style.display = 'none';
+    var tt = document.getElementById('wpPayTitle'); if(tt) tt.textContent = '批量结款 · 结款明细';
     var body = document.getElementById('wpPayBody');
-    if(body) body.innerHTML = '<div class="wp-empty">正在生成结款图片…</div>';
+    if(body){ body.classList.remove('is-list'); body.innerHTML = '<div class="wp-empty">正在生成结款图片…</div>'; }
     openModal('wpPayModal');
     genPayImage(list, function(err, data, blob){
       if(err){ if(body) body.innerHTML = '<div class="wp-empty">生成失败：' + esc(err.message) + '</div>'; return; }
@@ -15768,13 +15799,124 @@ var WPlan = (function(){
     if(!(o.blocks || []).length){ toastErr('本单还没有药方'); return; }
     _payBlob = null;
     _imgName = safeFile((dishOf(o) || '订单') + '_' + ((blocks && blocks.length === 1) ? (blocks[0].title || '单方') : '整单') + '.png');
+    _payOrder = o; _payBlocks = blocks || null; _payImgData = ''; _payView = 'img';
+    var tt = document.getElementById('wpPayTitle'); if(tt) tt.textContent = '订单明细';
+    var tb = document.getElementById('wpPayTabs'); if(tb) tb.style.display = '';
+    updatePayTabs();
     var body = document.getElementById('wpPayBody');
-    if(body) body.innerHTML = '<div class="wp-empty">正在生成表格图片…</div>';
+    if(body){ body.classList.remove('is-list'); body.innerHTML = '<div class="wp-empty">正在生成表格图片…</div>'; }
     openModal('wpPayModal');
     genOrderImage(o, blocks || null, function(err, data, blob){
       if(err){ if(body) body.innerHTML = '<div class="wp-empty">生成失败：' + esc(err.message) + '</div>'; return; }
       _payBlob = blob || null;
-      if(body) body.innerHTML = '<img src="' + data + '" alt="订单明细">';
+      _payImgData = data || '';
+      if(_payView === 'img') renderPayBody();
+    });
+  }
+  /* ---- 导图弹窗：切换「导图 / 清单表格」，清单可直接打印（与日常打印清单同一条助手链路） ---- */
+  function updatePayTabs(){
+    var a = document.getElementById('wpPayTabImg'), b = document.getElementById('wpPayTabList');
+    var pr = document.getElementById('wpPayPrintBtn');
+    if(a) a.className = 'btn sm' + (_payView === 'img' ? ' pri' : '');
+    if(b) b.className = 'btn sm' + (_payView === 'list' ? ' pri' : '');
+    if(pr) pr.style.display = (_payView === 'list') ? '' : 'none';
+  }
+  function payView(v){
+    _payView = (v === 'list') ? 'list' : 'img';
+    updatePayTabs();
+    renderPayBody();
+  }
+  function renderPayBody(){
+    var body = document.getElementById('wpPayBody'); if(!body) return;
+    if(_payView === 'list'){
+      body.classList.add('is-list');
+      body.innerHTML = payListHTML();
+    }else{
+      body.classList.remove('is-list');
+      body.innerHTML = _payImgData ? ('<img src="' + _payImgData + '" alt="订单明细">')
+                                   : '<div class="wp-empty">正在生成表格图片…</div>';
+    }
+  }
+  /* 清单表格：单付数量、N付总量、单位、单价、金额、备注；每张药方一段，含快递/加工与合计 */
+  function payListHTML(){
+    var o = _payOrder; if(!o) return '<div class="wp-empty">没有可预览的药方</div>';
+    var bs = (_payBlocks && _payBlocks.length) ? _payBlocks : (o.blocks || []), k, j;
+    var h = '<div class="wp-pay-list"><div class="wp-pay-list-h">' + esc(dishOf(o))
+      + (o.guest ? (' · ' + esc(o.guest)) : '') + (o.date ? (' · ' + esc(o.date)) : '') + '</div>';
+    for(k=0;k<bs.length;k++){
+      var b = bs[k], d = n(b.doses) || 1, mul = blockMul(b), rows = '', sn = 0;
+      for(j=0;j<(b.items || []).length;j++){
+        var it = b.items[j]; if(!it) continue;
+        sn++;
+        var unit = it.zibei ? '' : String(it.unit || it.du || 'g');
+        var totQ = it.zibei ? 0 : dispQty(it) * mul;
+        var perQ = it.zibei ? 0 : (d > 0 ? totQ / d : totQ);
+        var amt = it.zibei ? 0 : (it.price == null ? 0 : n(it.price) * totQ);
+        rows += '<tr><td class="c">' + sn + '</td><td class="nm">' + esc(it.disp || it.name || '') + (it.sfx ? '<span style="color:#888">' + esc(it.sfx) + '</span>' : '') + '</td>'
+          + '<td class="r">' + (it.zibei ? '自备' : qtyText(perQ)) + '</td>'
+          + '<td class="r">' + (it.zibei ? '—' : qtyText(totQ)) + '</td>'
+          + '<td class="c">' + esc(unit) + '</td>'
+          + '<td class="r">' + (it.zibei || it.price == null ? '' : money(n(it.price))) + '</td>'
+          + '<td class="r">' + (it.zibei ? '' : money(amt)) + '</td>'
+          + '<td>' + esc(it.rm || '') + '</td></tr>';
+      }
+      if(!rows) rows = '<tr><td colspan="8" class="c" style="color:#999">（药方为空）</td></tr>';
+      var sFee = blockShipFee(b);
+      if(sFee > 0) rows += '<tr><td class="c"></td><td class="nm">快递费</td><td class="r">1</td><td class="r">1</td><td class="c">—</td>'
+        + '<td class="r">' + money(sFee) + '</td><td class="r">' + money(sFee) + '</td><td></td></tr>';
+      var pcs = (b.proc || []);
+      for(j=0;j<pcs.length;j++){
+        var pc = pcs[j], pa = Math.max(0, n(pc && pc.amt)), pn = String((pc && pc.n) || '').trim();
+        if(!pn && pa <= 0) continue;
+        rows += '<tr><td class="c"></td><td class="nm">' + esc(pn || '加工') + '</td><td class="r">' + (pc && pc.qty != null ? esc(String(n(pc.qty))) : '1') + '</td><td class="r">—</td><td class="c">—</td>'
+          + '<td class="r">' + money(pc && pc.price != null ? n(pc.price) : pa) + '</td><td class="r">' + money(pa) + '</td><td></td></tr>';
+      }
+      h += '<div class="wp-pay-bk"><div class="wp-pay-bkh"><b>' + esc(b.title || ('药方' + (k+1))) + '</b>'
+        + '<span>日期 ' + esc(blockDate(o, b) || '—') + '</span>'
+        + '<span>付数 ' + d + '</span>'
+        + (b.ship ? ('<span>配送 ' + esc(b.ship) + '</span>') : '')
+        + '<span class="amt">¥' + money(blockTotal(b)) + '</span></div>'
+        + '<table class="lstbl"><thead><tr><th style="width:38px">序号</th><th>药名 / 耗材名</th>'
+        + '<th style="width:74px">单付数量</th><th style="width:80px">' + d + '付总量</th>'
+        + '<th style="width:52px">单位</th><th style="width:70px">单价</th><th style="width:82px">金额</th><th style="width:90px">备注</th></tr></thead><tbody>'
+        + rows + '</tbody></table>'
+        + '<div class="wp-pay-sum">合计 ¥' + money(blockTotal(b)) + '</div></div>';
+    }
+    h += '</div>';
+    return h;
+  }
+  /* 清单打印样式（打印助手 / 浏览器打印共用） */
+  function payListCSS(){
+    return listCSS()
+      + '.wp-pay-list{font-size:12px;color:#000}'
+      + '.wp-pay-list-h{font-size:14px;font-weight:700;text-align:center;margin:0 0 8px}'
+      + '.wp-pay-bk{margin-bottom:10px}'
+      + '.wp-pay-bkh{display:flex;gap:10px;align-items:center;font-size:12px;margin:6px 0 4px}'
+      + '.wp-pay-bkh b{font-size:13px}.wp-pay-bkh .amt{margin-left:auto;font-weight:700}'
+      + '.lstbl td.c{text-align:center}.lstbl td.r{text-align:right}.lstbl td.nm{font-weight:700}'
+      + '.wp-pay-sum{text-align:right;font-weight:700;margin-top:4px}';
+  }
+  /* 打印清单：优先打印助手（不弹浏览器窗口），没连上再退浏览器打印 */
+  function printPayList(){
+    if(!_payOrder){ toastErr('没有可打印的药方'); return; }
+    var inner = payListHTML(), css = payListCSS(), paper = 'A5 portrait';
+    function silent(){
+      toast('正在打印清单…');
+      agentHtmlPrint(agentPrinterA5(), 148, 210, 8, inner, css)
+        .then(function(){ toast('清单已打印'); })
+        .catch(function(e){
+          AGENT_ON = false;
+          toastErr('打印助手失败：' + e.message + '（已改用浏览器打印）');
+          setTimeout(function(){ doPrint(inner, paper, 8, css); }, 1500);
+        });
+    }
+    if(AGENT_ON){ silent(); return; }
+    toast('正在连接打印助手…');
+    agentPingRetry(4, 600).then(function(ok){
+      agentTips();
+      if(ok){ silent(); return; }
+      toastErr('打印助手没在运行：请先双击桌面「启动打印助手」；这次已改用浏览器打印窗口');
+      doPrint(inner, paper, 8, css);
     });
   }
   function exportOrderImage(){
@@ -17760,6 +17902,7 @@ var WPlan = (function(){
     openPlan: openPlan, closePlan: closePlan, exportPlanWord: exportPlanWord,
     openPay: openPay, copyPay: copyPay, downloadPay: downloadPay,
     exportOrderImage: exportOrderImage, exportBlockImage: exportBlockImage,
+    payView: payView, printPayList: printPayList,
     setBlockDate: setBlockDate, setBlockShip: setBlockShip, setBlockShipFee: setBlockShipFee, setBlockSaveCommon: setBlockSaveCommon,
     setGuest: setGuest, commitGuest: commitGuest, setDate: setDate, toggleFy: toggleFy, addBlock: addBlock, delBlock: delBlock,
     toggleFold: toggleFold, sortBlocks: sortBlocks, toggleFoldAll: toggleFoldAll,
