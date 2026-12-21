@@ -3328,6 +3328,8 @@ body{ --navw:0px; }
 .wp-reuse-title{ font-size:14px; font-weight:700; color:var(--neutral-title); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .wp-reuse-meta{ margin-top:3px; font-size:12px; color:var(--neutral-5); }
 .wp-reuse-meta b{ color:var(--pri-deep); }
+/* 复用卡片 / 预览里的备注、加工摘要 */
+.wp-reuse-extra{ margin-top:2px; font-size:12px; color:var(--neutral-6); word-break:break-all; }
 .wp-reuse-dose{ display:flex; align-items:center; gap:4px; font-size:12px; color:var(--neutral-5); flex:0 0 auto; }
 .wp-reuse-dose input{ width:48px; height:28px; text-align:center; padding:0 4px; }
 .wp-reuse-acts{ display:flex; gap:6px; flex:0 0 auto; }
@@ -16846,6 +16848,21 @@ var WPlan = (function(){
     }
     return names.length ? (names.join('、') + (its.length > 3 ? '…' : '')) : ('药方 ' + String(rx.no || ''));
   }
+  /* 常用方的备注 / 加工摘要（复用卡片、悬浮预览、复用预览共用） */
+  function formulaExtraHTML(f){
+    if(!f) return '';
+    var h = '', i, p, arr = [];
+    if(String(f.remark || '').trim()){
+      h += '<div class="wp-reuse-extra">备注：' + esc(String(f.remark).trim()) + '</div>';
+    }
+    var ps = f.proc || [];
+    for(i=0;i<ps.length;i++){
+      p = ps[i]; if(!p) continue;
+      arr.push((String(p.n || '').trim() || '加工') + (n(p.amt) > 0 ? (' ¥' + money(n(p.amt))) : ''));
+    }
+    if(arr.length) h += '<div class="wp-reuse-extra">加工：' + esc(arr.join('；')) + '</div>';
+    return h;
+  }
   function formulaOf(t, id){
     /* 复用目标若是「零售价药方」，取价一律走零售价（不带客人） */
     var pb = _prevBid ? blockById(_prevBid) : null;
@@ -16974,7 +16991,8 @@ var WPlan = (function(){
         h += '<div class="wp-reuse-card" onmouseenter="WPlan.reuseHover(this,\'c\',\'' + esc(id) + '\')" onmouseleave="WPlan.reuseLeave()">'
           + '<input class="chk" type="checkbox" ' + (inReuseSel('c', id) ? 'checked' : '') + ' onchange="WPlan.reuseToggle(\'c\',\'' + esc(id) + '\',this.checked)">'
           + '<div class="wp-reuse-main"><div class="wp-reuse-title">' + esc(fc.title) + '</div>'
-          + '<div class="wp-reuse-meta">' + (guest ? '' : esc(c.guest || '未填客人') + ' ｜ ') + '常用方 ｜ 单付 ' + sc.w + sc.wu + ' ｜ <b>¥' + money(sc.per) + '</b></div></div>'
+          + '<div class="wp-reuse-meta">' + (guest ? '' : esc(c.guest || '未填客人') + ' ｜ ') + '常用方 ｜ 单付 ' + sc.w + sc.wu + ' ｜ <b>¥' + money(sc.per) + '</b></div>'
+          + formulaExtraHTML(fc) + '</div>'
           + '<label class="wp-reuse-dose">付数<input type="number" min="0.1" step="0.1" value="' + fc.doses + '" oninput="WPlan.reuseDoseSet(\'c\',\'' + esc(id) + '\',this.value)"></label>'
           + '<div class="wp-reuse-acts">'
           + '<button class="btn sm" type="button" onclick="WPlan.reuseOne(\'c\',\'' + esc(id) + '\',false)">复用</button>'
@@ -17009,6 +17027,7 @@ var WPlan = (function(){
       h += '<div class="row"><span>' + esc(it.name || '') + '</span><span>' + (it.zibei ? '自备' : (dispQty(it) + ' ' + u)) + '</span></div>';
     }
     if(f.items.length > 10) h += '<div class="row">… 共 ' + f.items.length + ' 味</div>';
+    h += formulaExtraHTML(f);
     h += '<div class="sum">单付 ' + st.w + st.wu + ' ｜ <span style="color:var(--pri-deep);font-weight:700">¥' + money(st.per) + '</span></div>';
     tip.innerHTML = h;
     tip.style.display = 'block';
@@ -17097,6 +17116,7 @@ var WPlan = (function(){
         + '<span class="fy">' + (t === 'h' ? (f.date + ' ' + f.tm) : '常用方') + '</span></div>'
         + '<table class="wp-prev-tbl"><thead><tr><th>药名</th><th class="num">数量</th><th>单位</th><th class="num">单价</th><th class="num">金额</th></tr></thead><tbody>'
         + (rowsH || '<tr><td colspan="5">（无药材）</td></tr>') + '</tbody></table>'
+        + formulaExtraHTML(f)
         + '<div class="wp-prev-sum">' + (scale < 1
             ? ('共 <b>¥' + money(st.per * f.doses) + '</b>（' + f.doses + '付）')
             : ('单付 <b>¥' + money(st.per) + '</b> × ' + f.doses + '付 = <b>¥' + money(st.per * f.doses) + '</b>')) + '</div></div>';
