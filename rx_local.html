@@ -5392,6 +5392,10 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
         <div class="gst-f gst-full"><label>药方内容 *</label><textarea id="gstCfItems" rows="8" placeholder="例如：桂枝 10g 白芍 10g 甘草 5g（空格或换行分隔，自动带出单价）"></textarea>
           <div class="gst-hint" id="gstCfHint">保存后可在「常用方」中一键复用，自动跳转到药方打印页。</div>
         </div>
+        <div class="gst-f gst-full"><label>备注</label><input id="gstCfRemark" placeholder="煎法 / 用法 / 其它说明（选填）"></div>
+        <div class="gst-f gst-full"><label>加工</label><textarea id="gstCfProc" rows="3" placeholder="每行一项，最后写金额：如&#10;打超细粉 300&#10;代煎 50"></textarea>
+          <div class="gst-hint">复用时会连同加工一起带入小订单，可在订单里继续改。</div>
+        </div>
       </div>
     </div>
     <div class="foot">
@@ -8293,6 +8297,29 @@ var Guest=(function(){
       renderDaily();
     });
   }
+  /* 加工数组 ←→ 文本：每行「名称 金额」（金额可省略） */
+  function procTextOf(arr){
+    var out=[], i, p, nm;
+    for(i=0;i<(arr||[]).length;i++){
+      p=arr[i]; if(!p) continue;
+      nm=String(p.n||'').trim();
+      if(!nm && !(n(p.amt)>0)) continue;
+      out.push(nm + (n(p.amt)>0 ? (' ' + money(n(p.amt))) : ''));
+    }
+    return out.join('\n');
+  }
+  function procFromText(txt){
+    var lines=String(txt||'').split(/[\r\n]+/), out=[], i, s, m, nm, amt;
+    for(i=0;i<lines.length;i++){
+      s=String(lines[i]).trim(); if(!s) continue;
+      m=s.match(/^(.*?)[\s:：,，]*([0-9]+(?:\.[0-9]+)?)?$/);
+      nm=(m ? String(m[1]||'') : s).trim();
+      amt=(m && m[2] != null) ? n(m[2]) : 0;
+      if(!nm && !(amt>0)) continue;
+      out.push({ n: nm || '加工', amt: amt });
+    }
+    return out;
+  }
   function newCommon(){
     if(!GUEST_CUR){ toastErr('请先选择客户'); return; }
     GST_CF_EDIT='';
@@ -8300,6 +8327,8 @@ var Guest=(function(){
     if($('gstCfName')) $('gstCfName').value='';
     if($('gstCfDoses')) $('gstCfDoses').value=1;
     if($('gstCfItems')) $('gstCfItems').value='';
+    if($('gstCfRemark')) $('gstCfRemark').value='';
+    if($('gstCfProc')) $('gstCfProc').value='';
     var m=$('gstCfModal'); if(m) m.classList.add('on');
     setTimeout(function(){ if($('gstCfName')) $('gstCfName').focus(); },50);
   }
@@ -8310,6 +8339,8 @@ var Guest=(function(){
     if($('gstCfName')) $('gstCfName').value=c.name||'';
     if($('gstCfDoses')) $('gstCfDoses').value=n(c.doses)||1;
     if($('gstCfItems')) $('gstCfItems').value=gstItemsText(c.items);
+    if($('gstCfRemark')) $('gstCfRemark').value=String(c.remark||'');
+    if($('gstCfProc')) $('gstCfProc').value=procTextOf(c.proc);
     var m=$('gstCfModal'); if(m) m.classList.add('on');
   }
   function saveCommon(){
@@ -8320,13 +8351,16 @@ var Guest=(function(){
     var doses = _dv > 0 ? (Math.round(_dv * 100) / 100) : 1;
     var items=gstBuildItems(String($('gstCfItems').value||''), GUEST_CUR);
     if(!items.length){ toastErr('药方内容没有识别到药材，请按「药名 克数」填写'); $('gstCfItems').focus(); return; }
+    var remark=String($('gstCfRemark') ? $('gstCfRemark').value : '').trim();
+    var proc=procFromText($('gstCfProc') ? $('gstCfProc').value : '');
     var now=nowStr();
     if(GST_CF_EDIT){
       var c=gstCfFind(GST_CF_EDIT);
       if(!c){ toastErr('常用方不存在'); return; }
-      c.name=nm; c.doses=doses; c.items=items; c.updatedAt=now;
+      c.name=nm; c.doses=doses; c.items=items; c.remark=remark; c.proc=proc; c.updatedAt=now;
     }else{
-      GST_CF.unshift({id:gstCfId(), guest:GUEST_CUR, name:nm, doses:doses, items:items, createdAt:now, updatedAt:now});
+      GST_CF.unshift({id:gstCfId(), guest:GUEST_CUR, name:nm, doses:doses, items:items,
+        remark:remark, proc:proc, createdAt:now, updatedAt:now});
     }
     gstCfPersist();
     var m=$('gstCfModal'); if(m) m.classList.remove('on');
@@ -8365,7 +8399,8 @@ var Guest=(function(){
              guest:c.guest||'', dish:c.name||'', doses:n(c.doses)||1, date:date, fy:'',
              saveCommon:false, commonId:c.id||'', paid:'',
              blocks:[{ id:'B'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),
-                       title:c.name||'常用方', source:'common', fromRxNo:'', remark:'',
+                       title:c.name||'常用方', commonName:c.name||'', source:'common', fromRxNo:'', remark:String(c.remark||''),
+                       proc:JSON.parse(JSON.stringify(c.proc||[])),
                        items:JSON.parse(JSON.stringify(c.items||[])), fy:'', doses:n(c.doses)||1 }],
              createdAt:now, updatedAt:now };
     os.unshift(io);
@@ -15487,14 +15522,23 @@ var WPlan = (function(){
         recDoses = 1;
       }
       var rec = {
-        id: id, guest: String(o.guest || '').trim(), name: String(b.title || o.dish || '未命名药方').trim(),
+        id: id, guest: String(o.guest || '').trim(),
+        /* 常用方名以「常用方里编辑过的」为准：复用时记下的 commonName 优先，
+           小订单里改药方名不会回写、不会覆盖常用方名 */
+        name: String((b.commonId && b.commonName) ? b.commonName : (b.title || o.dish || '未命名药方')).trim(),
         doses: recDoses, items: recItems,
+        /* 备注 / 加工一并存进常用方，下次复用连备注和加工一起带回来 */
+        remark: String(b.remark || '').trim(),
+        proc: JSON.parse(JSON.stringify(b.proc || [])),
         updatedAt: nowStr()
       };
       var found = null;
       for(var k=0;k<GST_CF.length;k++){ if(GST_CF[k] && GST_CF[k].id === id){ found = GST_CF[k]; break; } }
       if(found){
-        found.guest = rec.guest; found.name = rec.name; found.doses = rec.doses; found.items = rec.items; found.updatedAt = rec.updatedAt;
+        /* 药方名以「常用方里编辑过的」为准：小订单改药方名不回写、不覆盖常用方名 */
+        found.guest = rec.guest; found.doses = rec.doses; found.items = rec.items;
+        found.remark = rec.remark; found.proc = rec.proc; found.updatedAt = rec.updatedAt;
+        rec.name = found.name || rec.name;
       }else{
         rec.createdAt = nowStr();
         GST_CF.unshift(rec);
@@ -16734,10 +16778,14 @@ var WPlan = (function(){
       if(np2 != null) it.price = np2;
     }
   }
+  /* 保存：先把勾了「存为药方」的小订单写回常用方（含备注 / 加工），再落盘 */
   function saveNow(){
+    var o = curOrder();
+    if(o){ try{ saveCommonFromOrder(o); }catch(e){ console.warn('常用方保存异常:', e && e.message); } }
     save(); var st = document.getElementById('wpSaveState');
     if(st) st.textContent = '已保存 · ' + nowHM();
     toast('已保存');
+    return true;
   }
 
   /* ---- 药方复用：历史药方 + 常用方，卡片列表（可勾选多张） ---- */
@@ -16812,7 +16860,8 @@ var WPlan = (function(){
     if(!c) return null;
     var items = Array.isArray(c.items) ? JSON.parse(JSON.stringify(c.items)) : [];
     return { t:'c', id:id, title:c.name || '常用方', items:items,
-             doses:reuseDoseGet('c',id,n(c.doses)||1), date:'', tm:'', no:'', guest:c.guest||'' };
+             doses:reuseDoseGet('c',id,n(c.doses)||1), date:'', tm:'', no:'', guest:c.guest||'',
+             remark:String(c.remark||''), proc:JSON.parse(JSON.stringify(c.proc||[])) };
   }
   function openHistory(bid){
     _tgt = bid; _prevBid = bid; _prevNos = []; _prevSel = []; _reuseDose = {}; _reuseTab = 'c'; _reuseQ = '';
@@ -16991,10 +17040,11 @@ var WPlan = (function(){
       b.items = reuseItems(f);
       b.doses = f.doses;
       b.qtyAbs = (n(f.doses) || 1) < 1;
+      if(t === 'c'){ b.remark = String(f.remark || ''); b.proc = JSON.parse(JSON.stringify(f.proc || [])); }
       b.title = f.title || b.title;
       b.source = t === 'h' ? 'history' : 'common';
       b.fromRxNo = t === 'h' ? (f.no || '') : '';
-      if(t === 'c') b.commonId = id;
+      if(t === 'c'){ b.commonId = id; b.commonName = f.title || ''; }
     }else{
       if(_prevBid){
         var tb = blockById(_prevBid);
@@ -17004,10 +17054,11 @@ var WPlan = (function(){
       b.items = b.items.concat(reuseItems(f));
       b.doses = f.doses;
       b.qtyAbs = (n(f.doses) || 1) < 1;
+      if(t === 'c'){ b.remark = String(f.remark || ''); b.proc = JSON.parse(JSON.stringify(f.proc || [])); }
       b.title = f.title || b.title;
       b.source = t === 'h' ? 'history' : 'common';
       b.fromRxNo = t === 'h' ? (f.no || '') : '';
-      if(t === 'c') b.commonId = id;
+      if(t === 'c'){ b.commonId = id; b.commonName = f.title || ''; }
     }
     repriceRetailItems(b);
     closeModal('wpHistModal'); closeModal('wpPrevModal'); reuseLeave();
@@ -17076,10 +17127,11 @@ var WPlan = (function(){
       b.items = b.items.concat(reuseItems(f));
       b.doses = f.doses;
       b.qtyAbs = (n(f.doses) || 1) < 1;
+      if(t === 'c'){ b.remark = String(f.remark || ''); b.proc = JSON.parse(JSON.stringify(f.proc || [])); }
       b.title = f.title || b.title;
       b.source = t === 'h' ? 'history' : 'common';
       b.fromRxNo = t === 'h' ? (f.no || '') : '';
-      if(t === 'c') b.commonId = id;
+      if(t === 'c'){ b.commonId = id; b.commonName = f.title || ''; }
       repriceRetailItems(b);
       cnt++; totalItems += f.items.length;
     }
