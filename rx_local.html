@@ -8979,6 +8979,34 @@ var StatPage=(function(){
     }
     return arr.join(' ');
   }
+  /* 单个小订单（药方块）的金额：药费×付数 + 快递费 + 加工 */
+  function blockAmountStat(b){
+    if(!b) return 0;
+    var its=b.items||[], sub=0, i;
+    for(i=0;i<its.length;i++){ var it=its[i]; if(!it || it.zibei) continue; sub += n(it.price)*n(it.qty); }
+    var amt=sub*blockMul(b);
+    if(String(b.ship||'')==='快递配送') amt += Math.max(0,n(b.shipFee));
+    var pr=b.proc||[];
+    for(i=0;i<pr.length;i++) amt += Math.max(0,n(pr[i]&&pr[i].amt));
+    return amt;
+  }
+  /* 药方打印订单按「小订单」逐块统计：每块用自己的日期和金额，
+     同一张订单里不同日期的小订单会落在各自日期，不再挤在订单抬头日期上 */
+  function wplanBlocks(){
+    var ords=wplanOrders(), out=[], i, j;
+    for(i=0;i<ords.length;i++){
+      var o=ords[i], bs=o.blocks||[];
+      for(j=0;j<bs.length;j++){
+        var b=bs[j]; if(!b) continue;
+        var amt=blockAmountStat(b);
+        if(!(amt>0)) continue;
+        var dt=String(b.date||o.date||'');
+        if(!dt) continue;
+        out.push({o:o,b:b,dt:dt,amt:amt});
+      }
+    }
+    return out;
+  }
 
   function rangeOf(kind){
     var t=today(), d=parseYmd(t), from=t, to=t;
@@ -9071,13 +9099,13 @@ var StatPage=(function(){
       var o=map[key]||(map[key]={v:0,n:0,o:0,on:0});
       var x=compute(r); o.v+=x.total; o.n++;
     }
-    var ords=wplanOrders();
-    for(i=0;i<ords.length;i++){
-      var oo=ords[i], od=orderDate(oo);
-      if(!od || od<a || od>b || od>t) continue;
-      var key2=(mode==='day')?od:od.slice(0,7);
+    var blks=wplanBlocks();
+    for(i=0;i<blks.length;i++){
+      var bk=blks[i], bd=bk.dt;
+      if(!bd || bd<a || bd>b || bd>t) continue;
+      var key2=(mode==='day')?bd:bd.slice(0,7);
       var oo2=map[key2]||(map[key2]={v:0,n:0,o:0,on:0});
-      oo2.o+=orderAmount(oo); oo2.on++;
+      oo2.o+=bk.amt; oo2.on++;
     }
     var out=[];
     if(mode==='day'){
@@ -9484,11 +9512,11 @@ var StatPage=(function(){
       var c=costOf(r);
       if(c.all){ s.cost+=c.cost; s.marginRev+=a.total; s.marginCount++; }
     }
-    var ords=wplanOrders();
-    for(var j=0;j<ords.length;j++){
-      var oo=ords[j], od=orderDate(oo);
-      if(!od || od<rg.from || od>rg.to) continue;
-      s.orderTotal+=orderAmount(oo); s.orderCount++;
+    var blks=wplanBlocks();
+    for(var j=0;j<blks.length;j++){
+      var bk=blks[j];
+      if(!bk.dt || bk.dt<rg.from || bk.dt>rg.to) continue;
+      s.orderTotal+=bk.amt; s.orderCount++;
     }
     s.total=s.dailyTotal+s.orderTotal;
     return s;
@@ -9526,19 +9554,24 @@ var StatPage=(function(){
       b.no=inRange[i].no||''; b.m=inRange[i].m||'';
       detail.push(b);
     }
-    /* 药方打印订单：单独一条收入线，详情里用「订单」标记 */
-    var ords=wplanOrders();
-    for(i=0;i<ords.length;i++){
-      var o=ords[i], od=orderDate(o);
+    /* 药方打印订单：逐个小订单按各自日期计入，详情里用「订单」标记 */
+    var blks=wplanBlocks();
+    for(i=0;i<blks.length;i++){
+      var bk=blks[i], bo=bk.o, bb=bk.b, od=bk.dt;
       if(!od || od>t || od<FROM || od>TO) continue;
-      var amt=orderAmount(o);
-      s.orderTotal+=amt; s.orderCount++;
-      orderRows.push({o:o,dt:od,amt:amt});
+      s.orderTotal+=bk.amt; s.orderCount++;
+      orderRows.push({o:bo,b:bb,dt:od,amt:bk.amt});
+      /* 拆出药费 / 加工 / 快递，便于明细列展示 */
+      var bSub=0, bProc=0, bShip=0, bi, bIts=bb.items||[], bPr=bb.proc||[];
+      for(bi=0;bi<bIts.length;bi++){ var bit=bIts[bi]; if(bit && !bit.zibei) bSub+=n(bit.price)*n(bit.qty); }
+      bSub=bSub*blockMul(bb);
+      for(bi=0;bi<bPr.length;bi++) bProc+=Math.max(0,n(bPr[bi]&&bPr[bi].amt));
+      if(String(bb.ship||'')==='快递配送') bShip=Math.max(0,n(bb.shipFee));
       detail.push({
-        isOrder:true, dt:od, tm:'', name:orderName(o), no:o.no||'',
-        m:orderSearchText(o), j:orderDoses(o), per:0, drug:orderSub(o),
-        dj:0, e:0, pt:0, ex:0, kd:0, g:0, otherFee:orderFee(o),
-        total:amt, other:0, fa:orderFa(o)
+        isOrder:true, dt:od, tm:'', name:String(bb.title||orderName(bo)), no:bo.no||'',
+        m:orderSearchText({blocks:[bb]}), j:n(bb.doses)||1, per:0, drug:bSub,
+        dj:0, e:bProc, pt:0, ex:0, kd:0, g:0, otherFee:bShip,
+        total:bk.amt, other:0, fa:(String(bb.fy||'').indexOf('发')>=0 || orderFa(bo))
       });
     }
     s.total=s.dailyTotal+s.orderTotal;
