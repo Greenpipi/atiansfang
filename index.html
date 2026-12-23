@@ -3171,6 +3171,7 @@ body{ --navw:0px; }
 .wp-foot{ background:var(--n-white); border:1px solid var(--neutral-2); border-radius:var(--radius-card); padding:16px; box-shadow:var(--shadow-1); }
 .wp-foot .wp-totals{ display:flex; flex-direction:column; gap:6px; margin-bottom:12px; }
 .wp-foot .wp-line{ display:flex; justify-content:space-between; font-size:var(--fs-body); color:var(--neutral-6); }
+.wp-foot .wp-line .wp-line-date{ display:inline-block; margin-right:8px; color:var(--neutral-4); font-variant-numeric:tabular-nums; }
 .wp-foot .wp-line b{ color:var(--neutral-title); font-weight:700; }
 .wp-foot .wp-grand{ font-size:var(--fs-title); }
 .wp-foot .wp-grand b{ color:var(--pri-deep); }
@@ -15608,7 +15609,8 @@ var WPlan = (function(){
     for(var i=0;i<bs.length;i++){
       var b = bs[i], s = blockTotal(b); total += s;
       var d = n(b.doses) || 1;
-      lines += '<div class="wp-line"><span>' + esc(b.title || ('药方' + (i+1))) + '（' + d + '付）</span><b>¥' + money(s) + '</b></div>';
+      var dt = blockDate(o, b);
+      lines += '<div class="wp-line"><span>' + (dt ? ('<span class="wp-line-date">' + esc(dt) + '</span>') : '') + esc(b.title || ('药方' + (i+1))) + '（' + d + '付）</span><b>¥' + money(s) + '</b></div>';
     }
     if(!bs.length) lines = '<div class="wp-line"><span>合计</span><b>¥0.00</b></div>';
     var fyTag = o.fy ? '（已发药）' : '';
@@ -16788,6 +16790,7 @@ var WPlan = (function(){
     var b = blockById(bid); if(!b) return;
     b.date = String(v || '');
     saveDebounced();
+    renderFoot();   /* 底部小订单汇总里的日期同步更新 */
   }
   function setBlockShip(bid, v){
     var b = blockById(bid); if(!b) return;
