@@ -3627,17 +3627,30 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
 .gst-debt{ flex:0 0 auto; font-size:11px; padding:2px 8px; border-radius:var(--r-pill); white-space:nowrap;
   color:var(--aux,#b5462f); background:#fff3ef; border:1px solid #f3d4c8; }
 .gst-debt.ok{ color:var(--neutral-5); background:var(--neutral-1); border-color:var(--neutral-3); }
-/* 客户档案 / 地址管理 切换 + 左侧列表折叠 */
-.gst-seg{ display:flex; border:1px solid var(--neutral-3); border-radius:10px; overflow:hidden; }
-.gst-seg button{ flex:1 1 0; min-height:32px; border:0; background:var(--n-white); color:var(--neutral-6);
-  font-size:12px; font-weight:600; font-family:inherit; cursor:pointer; }
-.gst-seg button+button{ border-left:1px solid var(--neutral-3); }
-.gst-seg button:hover{ background:var(--neutral-1); }
-.gst-seg button.on{ background:var(--pri); color:#fff; }
-.gst-fold{ flex:0 0 auto; align-self:stretch; width:22px; margin:0 -10px; border:0; border-radius:8px;
-  background:transparent; color:var(--neutral-4); cursor:pointer; font-size:15px; line-height:1; font-family:inherit; }
-.gst-fold:hover{ color:var(--pri-deep); background:var(--neutral-1); }
-.gst-wrap.folded .gst-left{ display:none; }
+/* 客户档案 / 地址管理：两个折叠类目 */
+.gst-acc{ display:flex; flex-direction:column; min-height:0; }
+.gst-acc.on{ flex:1 1 auto; }
+.gst-acc + .gst-acc{ border-top:1px solid var(--neutral-2); }
+.gst-acc-hd{ flex:0 0 auto; display:flex; align-items:center; gap:6px; width:100%;
+  padding:12px 14px; border:0; background:var(--neutral-0); color:var(--neutral-title);
+  font-size:13px; font-weight:700; font-family:inherit; cursor:pointer; text-align:left; }
+.gst-acc-hd:hover{ background:var(--neutral-1); }
+.gst-acc-chev{ flex:0 0 auto; font-size:10px; color:var(--neutral-4); display:inline-block;
+  transition:transform .15s ease; }
+.gst-acc:not(.on) .gst-acc-chev{ transform:rotate(-90deg); }
+.gst-acc-t{ flex:0 0 auto; }
+.gst-acc-cnt{ flex:1 1 auto; text-align:right; font-size:11px; font-weight:400; color:var(--neutral-4); }
+.gst-acc-body{ display:none; flex:1 1 auto; min-height:0; flex-direction:column; }
+.gst-acc.on .gst-acc-body{ display:flex; }
+.gst-addr-owners{ flex:1 1 auto; min-height:0; overflow:auto; padding:8px; }
+.gst-own{ display:flex; align-items:center; gap:8px; width:100%; padding:9px 12px; margin-bottom:6px;
+  border:1px solid transparent; border-radius:10px; background:transparent; cursor:pointer;
+  font-family:inherit; font-size:13px; color:var(--neutral-6); text-align:left; }
+.gst-own:hover{ background:var(--neutral-1); }
+.gst-own.on{ background:var(--pri-soft); border-color:var(--pri-line); box-shadow:inset 3px 0 0 var(--pri); }
+.gst-own .n{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;
+  white-space:nowrap; font-weight:600; color:var(--neutral-title); }
+.gst-own .c{ flex:0 0 auto; font-size:11px; color:var(--neutral-4); }
 /* 地址管理 */
 .gst-adm{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
 .gst-adm-head{ flex:0 0 auto; display:flex; align-items:center; gap:10px; flex-wrap:wrap;
@@ -3763,7 +3776,8 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
 .gst-feed-time{ display:block; margin-top:3px; font-size:11px; color:var(--neutral-4); white-space:nowrap; }
 @media (max-width:980px){
   .gst-wrap{ flex-direction:column; }
-  .gst-fold{ display:none; }
+  .gst-acc.on{ flex:1 1 auto; }
+  .gst-acc-body{ max-height:60vh; }
   .gst-left{ flex:0 0 260px; width:auto; }
   .gst-right{ min-height:360px; }
   .gst-form{ grid-template-columns:1fr; }
@@ -5269,23 +5283,34 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
       <section class="page" data-page="guest">
         <div class="pageBody">
           <div class="gst-wrap">
-            <!-- 左：客户列表（独立滚动） -->
+            <!-- 左：客户档案 / 地址管理（两个折叠类目，各自独立滚动） -->
             <aside class="gst-card gst-left">
-              <div class="gst-left-head">
-                <div class="gst-search">
-                  <input id="gstSearch" placeholder="搜索 姓名 / 电话 / 备注" autocomplete="off" oninput="Guest.setSearch(this.value)">
-                  <button class="gst-clear" id="gstClear" type="button" title="清除搜索" onclick="Guest.clearSearch()">×</button>
-                </div>
-                <button class="btn pri gst-add-btn" type="button" onclick="Guest.newCustomer()">+ 新增客户</button>
-                <div class="gst-seg">
-                  <button type="button" class="on" data-mode="guest" onclick="Guest.setMode('guest')">客户档案</button>
-                  <button type="button" data-mode="addr" onclick="Guest.setMode('addr')">地址管理</button>
+              <div class="gst-acc on" id="gstAccGuest">
+                <button class="gst-acc-hd" type="button" onclick="Guest.accToggle('guest')">
+                  <span class="gst-acc-chev">▾</span><span class="gst-acc-t">客户档案</span>
+                  <span class="gst-acc-cnt" id="gstGuestCount"></span>
+                </button>
+                <div class="gst-acc-body">
+                  <div class="gst-left-head">
+                    <div class="gst-search">
+                      <input id="gstSearch" placeholder="搜索 姓名 / 电话 / 备注" autocomplete="off" oninput="Guest.setSearch(this.value)">
+                      <button class="gst-clear" id="gstClear" type="button" title="清除搜索" onclick="Guest.clearSearch()">×</button>
+                    </div>
+                    <button class="btn pri gst-add-btn" type="button" onclick="Guest.newCustomer()">+ 新增客户</button>
+                  </div>
+                  <div class="gst-list" id="gstList"></div>
                 </div>
               </div>
-              <div class="gst-list" id="gstList"></div>
+              <div class="gst-acc" id="gstAccAddr">
+                <button class="gst-acc-hd" type="button" onclick="Guest.accToggle('addr')">
+                  <span class="gst-acc-chev">▾</span><span class="gst-acc-t">地址管理</span>
+                  <span class="gst-acc-cnt" id="gstAccAddrCnt"></span>
+                </button>
+                <div class="gst-acc-body">
+                  <div class="gst-addr-owners" id="gstAddrOwners"></div>
+                </div>
+              </div>
             </aside>
-
-            <button class="gst-fold" id="gstFold" type="button" title="收起客户列表" onclick="Guest.foldToggle()">‹</button>
 
             <!-- 右：客户详情（独立滚动） -->
             <main class="gst-card gst-right">
@@ -8223,57 +8248,66 @@ function gstGuestRx(guest){
 var Guest=(function(){
   var _tab='feed', _search='', _month='';
   var _mode='guest', _addrView='list', _addrSel={}, _addrRows=[], _dupGroups=[];
+  var _addrOwners=[], _addrOwnerSel='';
 
   function ensure(){
     if(!$('gstList')) return;
     gstLoadCf();
     applyMode();
     renderList();
+    renderAddrOwners();
     if(GUEST_CUR && GUESTS[GUEST_CUR]) renderDetail(true);
     guestLoadAll().then(function(){
       renderList();
+      renderAddrOwners();
       if(GUEST_CUR && GUESTS[GUEST_CUR]) renderDetail(false);
       if(_mode==='addr') renderAddr();
     });
   }
-  /* 客户档案 / 地址管理 两种模式：地址管理时把左侧客户列表收起，表格铺满 */
+  /* 客户档案 / 地址管理：左边两个折叠类目，同时只展开一个；右边跟着切换 */
   function applyMode(){
-    var wrap=document.querySelector('.gst-wrap');
     var adm=$('gstAddrModule'), dt=$('gstDetail'), em=$('gstEmpty');
-    var tabs=document.querySelectorAll('.gst-seg button');
-    for(var i=0;i<tabs.length;i++) tabs[i].classList.toggle('on', tabs[i].getAttribute('data-mode')===_mode);
+    var accG=$('gstAccGuest'), accA=$('gstAccAddr');
+    if(accG) accG.classList.toggle('on', _mode==='guest');
+    if(accA) accA.classList.toggle('on', _mode==='addr');
     if(_mode==='addr'){
-      if(wrap) wrap.classList.add('folded');
-      setFoldGlyph(true);
       if(adm) adm.style.display='flex';
       if(dt) dt.style.display='none';
       if(em) em.style.display='none';
-    }else{
-      if(wrap) wrap.classList.remove('folded');
-      setFoldGlyph(false);
+    }else if(_mode==='guest'){
       if(adm) adm.style.display='none';
       var g=GUESTS[GUEST_CUR];
       if(g){ if(em) em.style.display='none'; if(dt) dt.style.display='flex'; }
-      else { if(em) em.style.display='flex'; if(dt) dt.style.display='none'; }
+      else {
+        if(em){ em.style.display='flex'; em.textContent='从左侧选择一位客户，查看 360° 档案'; }
+        if(dt) dt.style.display='none';
+      }
+    }else{
+      if(adm) adm.style.display='none';
+      if(dt) dt.style.display='none';
+      if(em){
+        em.style.display='flex';
+        em.textContent='展开左侧的「客户档案」或「地址管理」开始';
+      }
     }
   }
-  function setFoldGlyph(folded){
-    var b=$('gstFold'); if(!b) return;
-    b.textContent=folded?'›':'‹';
-    b.title=folded?'展开客户列表':'收起客户列表';
-  }
-  function foldToggle(){
-    var wrap=document.querySelector('.gst-wrap'); if(!wrap) return;
-    var folded=wrap.classList.toggle('folded');
-    setFoldGlyph(folded);
-    if(!folded && _mode==='addr') renderAddr();   /* 展开后地址表按新宽度重排 */
-  }
-  function setMode(m){
-    _mode=(m==='addr')?'addr':'guest';
+  /* 点类目标题：已展开 → 收起；未展开 → 展开并收起另一个 */
+  function accToggle(m){
+    m=(m==='addr')?'addr':'guest';
+    if(_mode===m){ _mode=''; }
+    else{
+      _mode=m;
+      if(m==='guest'){
+        var em=$('gstEmpty'); if(em) em.textContent='从左侧选择一位客户，查看 360° 档案';
+      }
+    }
     _addrSel={}; _addrView='list';
     applyMode();
     if(_mode==='addr') renderAddr();
-    else renderDetail(false);
+    else if(_mode==='guest') renderDetail();
+  }
+  function setMode(m){
+    accToggle(m);
   }
   function setSearch(v){
     _search=String(v||'').trim().toLowerCase();
@@ -8304,6 +8338,9 @@ var Guest=(function(){
   function renderList(){
     var box=$('gstList'); if(!box) return;
     var names=namesFiltered();
+    if($('gstGuestCount')){
+      $('gstGuestCount').textContent=names.length?(_search?('筛选 '+names.length+' 位'):(names.length+' 位')):'';
+    }
     if(!names.length){
       box.innerHTML='<div class="gst-empty-row">'+(_search?'没有匹配「'+esc(_search)+'」的客户':'还没有客户，点上方「+ 新增客户」开始')+'</div>';
       return;
@@ -8325,14 +8362,16 @@ var Guest=(function(){
     if(!GUESTS[name]) return;
     GUEST_CUR=name;
     if(_mode==='addr'){
-      /* 地址管理下点客户 = 筛出这位客人的地址 */
+      /* 地址管理下点客户 = 在右侧筛出这位客人的地址 */
       renderList();
-      var sb=$('gstAddrSearch'); if(sb) sb.value=name;
+      _addrOwnerSel=name;
+      var sb=$('gstAddrSearch'); if(sb) sb.value='';
       _addrView='list'; _addrSel={};
       renderAddr();
       return;
     }
     _tab='feed';
+    if(_mode!=='guest'){ _mode='guest'; applyMode(); }
     renderList(); renderDetail(true);
     var body=$('gstDetail') && $('gstDetail').querySelector('.gst-detail-body');
     if(body) body.scrollTop=0;
@@ -8559,6 +8598,36 @@ var Guest=(function(){
      数据就是处方打印页用的那份地址簿（rx_addr_v1 ↔ Supabase addresses 表），
      这里只是换一个更大的界面做批量维护；改价/删除/改名都会同步本机与云端。 */
   function addrKey(owner, a){ return owner+'\u0001'+a; }
+  /* 左栏「地址管理」折叠类目里的客人清单：点谁就筛谁的地址 */
+  function renderAddrOwners(){
+    var box=$('gstAddrOwners'); if(!box) return;
+    var rows=addrAllRows(), map={}, order=[];
+    for(var i=0;i<rows.length;i++){
+      var o=rows[i].owner;
+      if(!map[o]){ map[o]=0; order.push(o); }
+      map[o]++;
+    }
+    order.sort(function(a,b){ return a<b?-1:(a>b?1:0); });
+    _addrOwners=order;
+    if($('gstAccAddrCnt')) $('gstAccAddrCnt').textContent=rows.length?('共 '+rows.length+' 条'):'';
+    if(!order.length){
+      box.innerHTML='<div class="gst-empty-row" style="padding:24px 12px">还没有保存过地址</div>';
+      return;
+    }
+    var h='<button type="button" class="gst-own'+(_addrOwnerSel?'':' on')+'" onclick="Guest.addrOwnerPick(-1)">'
+      +'<span class="n">全部客人</span><span class="c">'+rows.length+' 条</span></button>';
+    for(var k=0;k<order.length;k++){
+      var nm=order[k];
+      h+='<button type="button" class="gst-own'+(_addrOwnerSel===nm?' on':'')+'" onclick="Guest.addrOwnerPick('+k+')">'
+        +'<span class="n">'+esc(nm)+'</span><span class="c">'+map[nm]+' 条</span></button>';
+    }
+    box.innerHTML=h;
+  }
+  function addrOwnerPick(i){
+    _addrOwnerSel=(i<0 || i==null)?'':(_addrOwners[i]||'');
+    var sb=$('gstAddrSearch'); if(sb) sb.value='';
+    renderAddr();
+  }
   function addrAllRows(){
     var m=loadAddrs(), rows=[];
     for(var k in m){
@@ -8632,20 +8701,22 @@ var Guest=(function(){
     if($('gstDupCount')) $('gstDupCount').textContent=dupN?('('+dupN+')'):'';
     if($('gstDupBtn')) $('gstDupBtn').classList.toggle('gst-btn-danger', !!dupN);
 
-    if(_addrView==='dup'){ renderAddrDup(); return; }
+    if(_addrView==='dup'){ renderAddrDup(); renderAddrOwners(); return; }
 
     var kw=String(($('gstAddrSearch')&&$('gstAddrSearch').value)||'').trim().toLowerCase();
     var shown=[];
     for(var i=0;i<_addrRows.length;i++){
       var r=_addrRows[i];
+      if(_addrOwnerSel && r.owner!==_addrOwnerSel) continue;
       if(kw && (r.owner+' '+r.a).toLowerCase().indexOf(kw)<0) continue;
       shown.push(r);
     }
     _addrRows=shown;
     if($('gstAddrCount')){
-      $('gstAddrCount').textContent='共 '+shown.length+' 条地址'+(kw?'（筛选）':'');
+      $('gstAddrCount').textContent='共 '+shown.length+' 条地址'+(_addrOwnerSel?('（'+_addrOwnerSel+'）'):(kw?'（筛选）':''));
     }
     updateAddrBatchBar();
+    renderAddrOwners();
 
     if(!shown.length){
       box.innerHTML='<div class="gst-empty-row">'+(kw?'没有匹配的地址':'还没有保存过地址。点右上角「+ 新增地址」，或在药方打印页填地址时自动收录')+'</div>';
@@ -9089,7 +9160,7 @@ var Guest=(function(){
     renderCommon:renderCommon, newCommon:newCommon, editCommon:editCommon, saveCommon:saveCommon,
     previewCommon:previewCommon, reuseCommon:reuseCommon, delCommon:delCommon,
     renderDaily:renderDaily, refreshDaily:refreshDaily,
-    setMode:setMode, foldToggle:foldToggle,
+    setMode:setMode, accToggle:accToggle, addrOwnerPick:addrOwnerPick,
     renderAddr:renderAddr, addrNew:addrNew, addrSave:addrSave, addrDup:addrDup,
     addrSel:addrSel, addrSelAll:addrSelAll, addrRename:addrRename, addrPrice:addrPrice,
     addrDel:addrDel, addrBatchPrice:addrBatchPrice, addrBatchDel:addrBatchDel,
