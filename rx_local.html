@@ -2615,7 +2615,7 @@ input,select,textarea,button{
 
 /* 药品目录四档价格列（零售价 / 批发价 / 进货价 / 建议价，与「药物管理」同一份数据）
    窄栏放不下时由 .dtablebox 的 overflow:auto 出横向滚动，不压缩数字。 */
-.dtable.dprice{min-width:320px}
+.dtable.dprice{min-width:160px}
 .dtable.dprice thead th,
 .dtable.dprice tbody td{padding-left:4px!important;padding-right:4px!important}
 .dtable.dprice thead th:first-child,
@@ -4306,7 +4306,7 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
              （直角 + 无框，和清单表一致）。这里只保留 flex 撑开与滚动。 -->
         <div class="dtablebox" style="flex:1;min-height:0;overflow:auto">
           <!-- 2026-10-07 18:57 表头与清单表统一：无竖线、居中、span 包裹（对齐方式交给 CSS，这里去掉行内 style） -->
-          <table class="dtable dprice"><thead><tr><th><span>药名</span></th><th style="width:34px"><span>单位</span></th><th class="num" style="width:50px"><span title="元/g">零售价</span></th><th class="num" style="width:50px"><span title="元/kg">批发价</span></th><th class="num" style="width:50px"><span title="元/kg">进货价</span></th><th class="num" style="width:50px"><span title="元/kg">建议价</span></th></tr></thead><tbody id="dBody"></tbody></table>
+          <table class="dtable dprice"><thead><tr><th><span>药名</span></th></tr></thead><tbody id="dBody"></tbody></table>
         </div>
         <div style="font-size:11px;color:#666;margin-top:4px;flex:0 0 auto" id="dStat"></div>
       </div>
@@ -11347,6 +11347,29 @@ function histWhen(dt,tm){
   if(s.length===10 && s.slice(0,4)===today().slice(0,4)) s=s.slice(5);
   return '['+s+(tm?(' '+tm):'')+']';
 }
+/* 历史处方悬停提示（2026-12-23 用户要求）：
+   不再是一整行超长药名串；药味一行三味并带剂量，同时显示剂数与总金额。 */
+function histTip(r){
+  if(!r) return '';
+  var its=[];
+  try{ its=parseItems(r.m||''); }catch(e){ its=[]; }
+  var cells=[];
+  for(var i=0;i<its.length;i++){
+    var it=its[i]; if(!it||!it.name) continue;
+    var base=splitSfx(String(it.name)).nm||it.name;
+    var d=it.zibei?'自备':(it.qty?(+it.qty)+(it.unit||'g'):'');
+    cells.push(base+(d?(' '+d):''));
+  }
+  var j=Math.max(1,Math.round(n(r.j)||1));
+  var tot=0;
+  try{ var a=statAmount(r); tot=a?a.total:0; }catch(e){}
+  if(!tot && r.o!=null && r.o!=='') tot=n(r.o);
+  var head=String(r.n||'(未填姓名)')+'　'+String(r.dt||'')+(r.tm?(' '+r.tm):'');
+  var meta='共 '+cells.length+' 味　'+j+' 剂'+(tot?('　合计 ¥'+money(tot)):'');
+  var lines=[];
+  for(var k=0;k<cells.length;k+=3) lines.push(cells.slice(k,k+3).join('　　'));
+  return head+'\n'+meta+(lines.length?('\n'+lines.join('\n')):'');
+}
 function renderHistory(){
   var nm=$('hName').value.trim().toLowerCase();
   /* 按姓名查顾客时不限日期：该顾客的全部历史处方一起显示（含 23 年以前漏记的） */
@@ -11374,7 +11397,7 @@ function renderHistory(){
     for(var i=0;i<shown.length;i++){
       var r=shown[i], tm=r.tm?(' '+r.tm):'';
       var name=r.n||'(未填姓名)';
-      h+='<div class="hitem'+(r.fy?' fa':'')+'" data-k="'+esc(rxKey(r))+'" title="'+esc(name+' '+r.dt+tm+'\n'+(r.m||''))+'">'
+      h+='<div class="hitem'+(r.fy?' fa':'')+'" data-k="'+esc(rxKey(r))+'" title="'+esc(histTip(r))+'">'
         +'<span class="tx">'+esc(name)+'<span class="tm">'+esc(histWhen(r.dt,tm))+'</span></span>'
         +(r.fy?('<span class="fx">'+esc(r.fy)+'</span>'):'')
         +'</div>';
@@ -15028,6 +15051,35 @@ $('btnSave').onclick=function(){
   $('plPrint').onclick=printList;
   $('plShot').onclick=copyListImage;
 }
+/* 药品目录悬停提示：药名 + 四档价格 + 多规格（2026-12-23 用户要求，目录只显药名） */
+function drugTipText(d){
+  if(!d) return '';
+  var specs=dmSpecsOf(d);
+  if(!specs.length){
+    specs=[{s:0,unit:(d.u||'g'),amt:(d.c==null?'':d.c),p:(d.p==null?'':d.p),
+            wp:(d.wp==null?'':d.wp),bp:(d.bp==null?'':d.bp),sg:dmSuggestOf(d)}];
+  }
+  function mv(v){ return (v==null||v==='')?'—':String(v); }
+  function amt(u,v){
+    var s=(v==null?'':String(v)).trim();
+    if(!s) return '';
+    return /^\d+(\.\d+)?$/.test(s)?(s+u):s;
+  }
+  if(specs.length<=1){
+    var s0=specs[0]||{}, u0=s0.unit||'g', a0=amt(u0,s0.amt);
+    return d.n+'　单位 '+u0+(a0?('　常用量 '+a0):'')
+      +'\n零售价 '+mv(s0.p)+' 元/'+u0
+      +'\n批发价 '+mv(s0.wp)+' 元/kg　进货价 '+mv(s0.bp)+' 元/kg'
+      +'\n建议价 '+mv(s0.sg)+' 元/kg';
+  }
+  var lines=[d.n+'　共 '+specs.length+' 个规格'];
+  for(var i=0;i<specs.length;i++){
+    var s=specs[i]||{}, u=s.unit||'g', a=amt(u,s.amt);
+    lines.push('【'+u+'】零售 '+mv(s.p)+'/'+u+'　批发 '+mv(s.wp)+'/kg　进货 '+mv(s.bp)+'/kg　建议 '+mv(s.sg)+'/kg'
+      +(a?('　常用 '+a):''));
+  }
+  return lines.join('\n');
+}
 /* 右侧目录渲染 */
 function renderDrugList(){
   var f=$('dSearch').value.trim();
@@ -15051,7 +15103,7 @@ function renderDrugList(){
     var ini=String(d.py||'').charAt(0).toUpperCase();
     if(!/^[A-Z]$/.test(ini)) ini='#';
     if(ini!==lastInit){
-      h+='<tr class="dgroup"><td colspan="6"><span>'+ini+'</span></td></tr>';
+      h+='<tr class="dgroup"><td colspan="1"><span>'+ini+'</span></td></tr>';
       lastInit=ini;
     }
     /* 关键词高亮（仅高亮药名中的匹配片段） */
@@ -15061,33 +15113,12 @@ function renderDrugList(){
         nm=esc(String(d.n).slice(0,pos))+'<b>'+esc(String(d.n).slice(pos,pos+fl.length))+'</b>'+esc(String(d.n).slice(pos+fl.length));
       }
     }
-    /* 四档价格与「药物管理」模块同源，并且**按规格逐条列出**：
-       dmSpecsOf(d) = 主规格（d.p/wp/bp + dmSuggestOf）+ d.un 里的每个子规格
-       （各自带 单位 / 零售价 / 批发价 / 进货价 / 建议价），与药物管理表一致。 */
-    var specs=dmSpecsOf(d);
-    if(!specs.length) specs=[{s:0,unit:(d.u||'g'),amt:(d.c==null?'':d.c),p:(d.p==null?'':d.p),
-                              wp:(d.wp==null?'':d.wp),bp:(d.bp==null?'':d.bp),sg:dmSuggestOf(d)}];
-    for(var si=0;si<specs.length;si++){
-      var sp=specs[si];
-      var unit=sp.unit||'g';
-      var pv=(sp.p==null?'':sp.p), wpv=(sp.wp==null?'':sp.wp), bpv=(sp.bp==null?'':sp.bp);
-      var sg=(sp.sg==null?'':sp.sg);
-      var low=(wpv!=='' && sg!=='' && isFinite(parseFloat(wpv)) && isFinite(parseFloat(sg)) &&
-               parseFloat(wpv)<parseFloat(sg)-1e-9);
-      var tt=d.n+'　单位 '+unit+'　零售价 '+(pv||'—')+' 元/'+unit+
-             '　批发价 '+(wpv||'—')+' 元/kg　进货价 '+(bpv||'—')+' 元/kg　建议价 '+(sg||'—')+' 元/kg'+
-             '　常用量 '+(sp.amt==null||sp.amt===''?'—':sp.amt)+
-             (specs.length>1?'（多规格 '+(si+1)+'/'+specs.length+'）':'');
-      h+='<tr data-i="'+out[r].i+'" data-s="'+sp.s+'" title="'+esc(tt)+'">'
-        +'<td class="nw">'+nm+'</td>'
-        +'<td class="un">'+esc(unit)+'</td>'
-        +'<td class="num bold">'+esc(pv)+'</td>'
-        +'<td class="num bold'+(low?' low':'')+'">'+esc(wpv)+'</td>'
-        +'<td class="num">'+esc(bpv)+'</td>'
-        +'<td class="num">'+esc(sg)+'</td></tr>';
-    }
+    /* 目录只显示药名（2026-12-23 用户要求）；四档价格与多规格全部收进悬停提示，
+       数据仍与「药物管理」同源（dmSpecsOf：主规格 + d.un 子规格）。 */
+    h+='<tr data-i="'+out[r].i+'" data-s="0" title="'+esc(drugTipText(d))+'">'
+      +'<td class="nw">'+nm+'</td></tr>';
   }
-  $('dBody').innerHTML=h||'<tr><td colspan="6" style="padding:0;border:none">'+rxEmptyHTML(
+  $('dBody').innerHTML=h||'<tr><td colspan="1" style="padding:0;border:none">'+rxEmptyHTML(
         '没有匹配的药物','换个药名试试，或到「药物管理」里添加')+'</td></tr>';
   $('dStat').textContent='中药 '+all+' 味'+(fl?('　匹配 '+out.length):'')+(out.length>=300?'（前300条）':'')+(skipped?('　已隐藏 '+skipped+' 条名称含剂量的无效条目'):'');
 }
