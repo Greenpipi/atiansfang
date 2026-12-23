@@ -3627,29 +3627,37 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
 .gst-debt{ flex:0 0 auto; font-size:11px; padding:2px 8px; border-radius:var(--r-pill); white-space:nowrap;
   color:var(--aux,#b5462f); background:#fff3ef; border:1px solid #f3d4c8; }
 .gst-debt.ok{ color:var(--neutral-5); background:var(--neutral-1); border-color:var(--neutral-3); }
-/* 客户档案 / 地址管理：两个折叠类目 */
-.gst-acc{ display:flex; flex-direction:column; min-height:0; }
-.gst-acc.on{ flex:1 1 auto; }
+/* 客户档案 / 地址管理：两个折叠类目（可同时展开，右侧跟随当前类目切换） */
+.gst-left{ flex:0 0 300px; width:300px; overflow-y:auto; }
+.gst-acc{ display:block; }
 .gst-acc + .gst-acc{ border-top:1px solid var(--neutral-2); }
-.gst-acc-hd{ flex:0 0 auto; display:flex; align-items:center; gap:6px; width:100%;
-  padding:12px 14px; border:0; background:var(--neutral-0); color:var(--neutral-title);
-  font-size:13px; font-weight:700; font-family:inherit; cursor:pointer; text-align:left; }
-.gst-acc-hd:hover{ background:var(--neutral-1); }
-.gst-acc-chev{ flex:0 0 auto; font-size:10px; color:var(--neutral-4); display:inline-block;
+.gst-acc-hd{ display:flex; align-items:center; gap:8px; width:100%;
+  padding:11px 14px; border:0 !important; border-radius:0 !important; background:var(--neutral-0);
+  color:var(--neutral-title); font-size:13px; font-weight:700; font-family:inherit;
+  cursor:pointer; text-align:left; box-shadow:none !important; transform:none !important; }
+.gst-acc-hd:hover{ background:var(--neutral-1); box-shadow:none !important; transform:none !important; }
+.gst-acc-hd:active{ background:var(--neutral-1); }
+.gst-acc-hd.active{ background:var(--pri-soft); color:var(--pri-deep);
+  box-shadow:inset 3px 0 0 var(--pri) !important; }
+.gst-acc-hd.active .gst-acc-cnt{ color:var(--pri-deep); opacity:.72; }
+.gst-acc-chev{ flex:0 0 auto; width:12px; font-size:10px; color:var(--neutral-4); display:inline-block;
   transition:transform .15s ease; }
+.gst-acc-hd.active .gst-acc-chev{ color:var(--pri-deep); }
 .gst-acc:not(.on) .gst-acc-chev{ transform:rotate(-90deg); }
 .gst-acc-t{ flex:0 0 auto; }
 .gst-acc-cnt{ flex:1 1 auto; text-align:right; font-size:11px; font-weight:400; color:var(--neutral-4); }
-.gst-acc-body{ display:none; flex:1 1 auto; min-height:0; flex-direction:column; }
+.gst-acc-body{ display:none; flex-direction:column; min-height:0; max-height:46vh; }
 .gst-acc.on .gst-acc-body{ display:flex; }
 .gst-addr-owners{ flex:1 1 auto; min-height:0; overflow:auto; padding:8px; }
-.gst-own{ display:flex; align-items:center; gap:8px; width:100%; padding:9px 12px; margin-bottom:6px;
-  border:1px solid transparent; border-radius:10px; background:transparent; cursor:pointer;
-  font-family:inherit; font-size:13px; color:var(--neutral-6); text-align:left; }
-.gst-own:hover{ background:var(--neutral-1); }
-.gst-own.on{ background:var(--pri-soft); border-color:var(--pri-line); box-shadow:inset 3px 0 0 var(--pri); }
+.gst-own{ display:flex; align-items:center; gap:8px; width:100%; padding:9px 12px; margin-bottom:2px;
+  border:0 !important; border-radius:10px; background:transparent; cursor:pointer;
+  font-family:inherit; font-size:13px; color:var(--neutral-6); text-align:left;
+  box-shadow:none !important; transform:none !important; }
+.gst-own:hover{ background:var(--neutral-1); box-shadow:none !important; transform:none !important; }
+.gst-own.on{ background:var(--pri-soft); box-shadow:inset 3px 0 0 var(--pri) !important; }
 .gst-own .n{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;
   white-space:nowrap; font-weight:600; color:var(--neutral-title); }
+.gst-own.on .n{ color:var(--pri-deep); }
 .gst-own .c{ flex:0 0 auto; font-size:11px; color:var(--neutral-4); }
 /* 地址管理 */
 .gst-adm{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
@@ -3776,8 +3784,7 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
 .gst-feed-time{ display:block; margin-top:3px; font-size:11px; color:var(--neutral-4); white-space:nowrap; }
 @media (max-width:980px){
   .gst-wrap{ flex-direction:column; }
-  .gst-acc.on{ flex:1 1 auto; }
-  .gst-acc-body{ max-height:60vh; }
+  .gst-acc-body{ max-height:52vh; }
   .gst-left{ flex:0 0 260px; width:auto; }
   .gst-right{ min-height:360px; }
   .gst-form{ grid-template-columns:1fr; }
@@ -8247,7 +8254,7 @@ function gstGuestRx(guest){
 /* ---------- 客人管理页面模块 ---------- */
 var Guest=(function(){
   var _tab='feed', _search='', _month='';
-  var _mode='guest', _addrView='list', _addrSel={}, _addrRows=[], _dupGroups=[];
+  var _mode='guest', _acc={guest:true, addr:false}, _addrView='list', _addrSel={}, _addrRows=[], _dupGroups=[];
   var _addrOwners=[], _addrOwnerSel='';
 
   function ensure(){
@@ -8264,47 +8271,47 @@ var Guest=(function(){
       if(_mode==='addr') renderAddr();
     });
   }
-  /* 客户档案 / 地址管理：左边两个折叠类目，同时只展开一个；右边跟着切换 */
+  /* 客户档案 / 地址管理：两个折叠类目各自独立，可同时展开；右侧跟随当前类目 */
   function applyMode(){
     var adm=$('gstAddrModule'), dt=$('gstDetail'), em=$('gstEmpty');
     var accG=$('gstAccGuest'), accA=$('gstAccAddr');
-    if(accG) accG.classList.toggle('on', _mode==='guest');
-    if(accA) accA.classList.toggle('on', _mode==='addr');
+    if(accG){
+      accG.classList.toggle('on', !!_acc.guest);
+      var hdG=accG.querySelector('.gst-acc-hd');
+      if(hdG) hdG.classList.toggle('active', _mode==='guest');
+    }
+    if(accA){
+      accA.classList.toggle('on', !!_acc.addr);
+      var hdA=accA.querySelector('.gst-acc-hd');
+      if(hdA) hdA.classList.toggle('active', _mode==='addr');
+    }
     if(_mode==='addr'){
       if(adm) adm.style.display='flex';
       if(dt) dt.style.display='none';
       if(em) em.style.display='none';
-    }else if(_mode==='guest'){
-      if(adm) adm.style.display='none';
-      var g=GUESTS[GUEST_CUR];
-      if(g){ if(em) em.style.display='none'; if(dt) dt.style.display='flex'; }
-      else {
-        if(em){ em.style.display='flex'; em.textContent='从左侧选择一位客户，查看 360° 档案'; }
-        if(dt) dt.style.display='none';
-      }
-    }else{
-      if(adm) adm.style.display='none';
+      return;
+    }
+    if(adm) adm.style.display='none';
+    var g=GUESTS[GUEST_CUR];
+    if(g){ if(em) em.style.display='none'; if(dt) dt.style.display='flex'; }
+    else {
+      if(em){ em.style.display='flex'; em.textContent='从左侧选择一位客户，查看 360° 档案'; }
       if(dt) dt.style.display='none';
-      if(em){
-        em.style.display='flex';
-        em.textContent='展开左侧的「客户档案」或「地址管理」开始';
-      }
     }
   }
-  /* 点类目标题：已展开 → 收起；未展开 → 展开并收起另一个 */
+  /* 点类目标题：展开/收起该类目；地址管理展开时右侧切到地址表格 */
   function accToggle(m){
     m=(m==='addr')?'addr':'guest';
-    if(_mode===m){ _mode=''; }
-    else{
-      _mode=m;
-      if(m==='guest'){
-        var em=$('gstEmpty'); if(em) em.textContent='从左侧选择一位客户，查看 360° 档案';
-      }
+    _acc[m]=!_acc[m];
+    if(m==='addr'){
+      _mode=_acc.addr?'addr':'guest';
+      _addrSel={}; _addrView='list';
+    }else if(_acc.guest){
+      _mode='guest';
     }
-    _addrSel={}; _addrView='list';
     applyMode();
     if(_mode==='addr') renderAddr();
-    else if(_mode==='guest') renderDetail();
+    else renderDetail();
   }
   function setMode(m){
     accToggle(m);
@@ -8361,17 +8368,10 @@ var Guest=(function(){
   function pick(name){
     if(!GUESTS[name]) return;
     GUEST_CUR=name;
-    if(_mode==='addr'){
-      /* 地址管理下点客户 = 在右侧筛出这位客人的地址 */
-      renderList();
-      _addrOwnerSel=name;
-      var sb=$('gstAddrSearch'); if(sb) sb.value='';
-      _addrView='list'; _addrSel={};
-      renderAddr();
-      return;
-    }
-    _tab='feed';
-    if(_mode!=='guest'){ _mode='guest'; applyMode(); }
+    /* 在地址管理下点客户，也要能直接回到这位客户的档案 */
+    _acc.guest=true;
+    _mode='guest'; _tab='feed';
+    applyMode();
     renderList(); renderDetail(true);
     var body=$('gstDetail') && $('gstDetail').querySelector('.gst-detail-body');
     if(body) body.scrollTop=0;
@@ -8626,6 +8626,8 @@ var Guest=(function(){
   function addrOwnerPick(i){
     _addrOwnerSel=(i<0 || i==null)?'':(_addrOwners[i]||'');
     var sb=$('gstAddrSearch'); if(sb) sb.value='';
+    _acc.addr=true; _mode='addr';
+    applyMode();
     renderAddr();
   }
   function addrAllRows(){
