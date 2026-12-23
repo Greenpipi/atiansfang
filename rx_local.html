@@ -351,6 +351,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--pri);box-shadow:0 0 0
 .addrlist .arow{display:flex;align-items:center;gap:5px;padding:3px 2px;border-bottom:1px dashed #eceae3;flex-wrap:wrap}
 .addrlist .arow:last-child{border-bottom:none}
 .addrlist .arow:hover{background:#fff7e8}
+.addrlist .ashared{flex:0 0 auto;font-size:10px;color:#8a5a20;background:#fdf1dc;
+  border:1px solid #ecd9b6;border-radius:8px;padding:1px 6px;white-space:nowrap}
 .addrlist .aedit{
   flex:1 1 170px;min-width:110px;border:1px solid #e6d8bb;border-radius:2px;
   padding:2px 5px;font-size:12px;background:#fff;font-family:inherit;
@@ -2613,7 +2615,7 @@ input,select,textarea,button{
 
 /* 药品目录四档价格列（零售价 / 批发价 / 进货价 / 建议价，与「药物管理」同一份数据）
    窄栏放不下时由 .dtablebox 的 overflow:auto 出横向滚动，不压缩数字。 */
-.dtable.dprice{min-width:320px}
+.dtable.dprice{min-width:160px}
 .dtable.dprice thead th,
 .dtable.dprice tbody td{padding-left:4px!important;padding-right:4px!important}
 .dtable.dprice thead th:first-child,
@@ -3127,6 +3129,8 @@ body{ --navw:0px; }
 .wp-tbl .num{ text-align:right; }
 /* 订单表格所有数字输入：数量与单价统一居中，并隐藏原生上下箭头避免视觉偏左 */
 .wp-tbl .wp-qty{ text-align:center!important; }
+/* N付总量列（只读，由单付数量 × 付数算出） */
+.wp-tbl .wp-total{ text-align:center!important; font-weight:700; color:var(--pri-deep); white-space:nowrap; }
 .wp-tbl .wp-price{ text-align:center!important; }
 .wplan .wp-tbl input[type="number"]::-webkit-outer-spin-button,
 .wplan .wp-tbl input[type="number"]::-webkit-inner-spin-button,
@@ -3169,6 +3173,7 @@ body{ --navw:0px; }
 .wp-foot{ background:var(--n-white); border:1px solid var(--neutral-2); border-radius:var(--radius-card); padding:16px; box-shadow:var(--shadow-1); }
 .wp-foot .wp-totals{ display:flex; flex-direction:column; gap:6px; margin-bottom:12px; }
 .wp-foot .wp-line{ display:flex; justify-content:space-between; font-size:var(--fs-body); color:var(--neutral-6); }
+.wp-foot .wp-line .wp-line-date{ display:inline-block; margin-right:8px; color:var(--neutral-4); font-variant-numeric:tabular-nums; }
 .wp-foot .wp-line b{ color:var(--neutral-title); font-weight:700; }
 .wp-foot .wp-grand{ font-size:var(--fs-title); }
 .wp-foot .wp-grand b{ color:var(--pri-deep); }
@@ -3326,6 +3331,8 @@ body{ --navw:0px; }
 .wp-reuse-title{ font-size:14px; font-weight:700; color:var(--neutral-title); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .wp-reuse-meta{ margin-top:3px; font-size:12px; color:var(--neutral-5); }
 .wp-reuse-meta b{ color:var(--pri-deep); }
+/* 复用卡片 / 预览里的备注、加工摘要 */
+.wp-reuse-extra{ margin-top:2px; font-size:12px; color:var(--neutral-6); word-break:break-all; }
 .wp-reuse-dose{ display:flex; align-items:center; gap:4px; font-size:12px; color:var(--neutral-5); flex:0 0 auto; }
 .wp-reuse-dose input{ width:48px; height:28px; text-align:center; padding:0 4px; }
 .wp-reuse-acts{ display:flex; gap:6px; flex:0 0 auto; }
@@ -3497,6 +3504,29 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
 .wp-pay-body{ display:flex; align-items:center; justify-content:center; padding:12px;
   background:var(--neutral-1); border-radius:12px; min-height:180px; }
 .wp-pay-body img{ display:block; max-width:100%; height:auto; box-shadow:var(--shadow-1); border-radius:6px; }
+/* 导图弹窗：导图 / 清单表格 切换 + 清单预览 */
+.wp-pay-tabs{ align-items:center; flex-wrap:wrap; }
+.wp-pay-tabs .spacer{ flex:1; }
+.wp-pay-amtck{ display:flex; align-items:center; gap:6px; font-size:13px; color:var(--neutral-6); cursor:pointer; user-select:none; }
+.wp-pay-amtck input{ width:15px; height:15px; accent-color:#111; cursor:pointer; }
+.wp-pay-body.is-list{ display:block; align-items:stretch; justify-content:flex-start; background:#fff; }
+.wp-pay-list{ width:100%; color:var(--neutral-title); }
+.wp-pay-list-h{ font-size:14px; font-weight:700; margin:0 0 8px; text-align:center; }
+.wp-pay-bk{ margin-bottom:12px; }
+.wp-pay-bkh{ display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; font-size:12px; color:var(--neutral-5);
+  background:#f2f4f6; border:1px solid #d5d8dc; border-radius:5px 5px 0 0; padding:6px 8px; }
+.wp-pay-bkh b{ color:var(--neutral-title); font-size:13px; }
+.wp-pay-bkh .amt{ margin-left:auto; font-weight:700; color:var(--pri-deep); }
+.wp-pay-bkn{ margin-top:4px; font-size:12px; color:var(--neutral-6); word-break:break-all; }
+.wp-pay-list .lstbl tr.wp-pay-wt td{ background:#f7f8f9; font-weight:700; }
+.wp-pay-list .lstbl{ width:100%; border-collapse:collapse; font-size:12px; table-layout:fixed; border:1px solid #c9ccd1; }
+.wp-pay-list .lstbl th,.wp-pay-list .lstbl td{ border:1px solid #c9ccd1; padding:4px 5px; line-height:1.35; }
+.wp-pay-list .lstbl th{ background:#f2f4f6; font-weight:700; text-align:center; white-space:nowrap; }
+/* 数字列一律不换行；只有药名允许折行 */
+.wp-pay-list .lstbl td.c{ text-align:center; white-space:nowrap; }
+.wp-pay-list .lstbl td.r{ text-align:right; white-space:nowrap; }
+.wp-pay-list .lstbl td.nm{ font-weight:700; word-break:break-all; }
+.wp-pay-list .lstbl tfoot td{ background:#f7f8f9; font-weight:700; white-space:nowrap; }
 /* ===== 自建日历（2026-10-31：全站替换浏览器原生日期控件，品牌绿） ===== */
 .cal-input{ cursor:pointer; caret-color:transparent; }
 .cal-input[readonly]{ background:var(--n-white)!important; color:var(--neutral-title)!important; }
@@ -3597,6 +3627,57 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
 .gst-debt{ flex:0 0 auto; font-size:11px; padding:2px 8px; border-radius:var(--r-pill); white-space:nowrap;
   color:var(--aux,#b5462f); background:#fff3ef; border:1px solid #f3d4c8; }
 .gst-debt.ok{ color:var(--neutral-5); background:var(--neutral-1); border-color:var(--neutral-3); }
+/* 客户档案 / 地址管理 切换 + 左侧列表折叠 */
+.gst-seg{ display:flex; border:1px solid var(--neutral-3); border-radius:10px; overflow:hidden; }
+.gst-seg button{ flex:1 1 0; min-height:32px; border:0; background:var(--n-white); color:var(--neutral-6);
+  font-size:12px; font-weight:600; font-family:inherit; cursor:pointer; }
+.gst-seg button+button{ border-left:1px solid var(--neutral-3); }
+.gst-seg button:hover{ background:var(--neutral-1); }
+.gst-seg button.on{ background:var(--pri); color:#fff; }
+.gst-fold{ flex:0 0 auto; align-self:stretch; width:22px; margin:0 -10px; border:0; border-radius:8px;
+  background:transparent; color:var(--neutral-4); cursor:pointer; font-size:15px; line-height:1; font-family:inherit; }
+.gst-fold:hover{ color:var(--pri-deep); background:var(--neutral-1); }
+.gst-wrap.folded .gst-left{ display:none; }
+/* 地址管理 */
+.gst-adm{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+.gst-adm-head{ flex:0 0 auto; display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  padding:14px 18px; border-bottom:1px solid var(--neutral-2); background:var(--neutral-0); }
+.gst-adm-head b{ font-size:15px; color:var(--neutral-title); font-weight:700; }
+.gst-adm-batch{ flex:0 0 auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  padding:9px 18px; background:var(--pri-soft); border-bottom:1px solid var(--pri-line);
+  font-size:12px; color:var(--neutral-6); }
+.gst-adm-batch label{ display:flex; align-items:center; gap:5px; }
+.gst-adm-batch input{ width:78px; height:30px; box-sizing:border-box; border:1px solid var(--neutral-3);
+  border-radius:8px; padding:0 8px; font-size:12px; font-family:inherit; background:var(--n-white); }
+.gst-adm-batch input:focus{ outline:none; border-color:var(--pri); box-shadow:0 0 0 2px var(--pri-soft); }
+.gst-adm-body{ flex:1 1 auto; min-height:0; overflow:auto; padding:0 18px 18px; }
+.gst-addr-tbl{ width:100%; border-collapse:collapse; font-size:13px; }
+.gst-addr-tbl th{ position:sticky; top:0; z-index:1; text-align:left; font-size:11px; color:var(--neutral-5);
+  font-weight:600; padding:10px 8px; background:var(--neutral-0); border-bottom:1px solid var(--neutral-2); white-space:nowrap; }
+.gst-addr-tbl td{ padding:6px 8px; border-bottom:1px solid var(--neutral-2); vertical-align:middle; }
+.gst-addr-tbl tbody tr:hover{ background:var(--pri-soft); }
+.gst-addr-tbl input[type=text], .gst-addr-tbl input[type=number]{
+  width:100%; box-sizing:border-box; height:32px; border:1px solid transparent; border-radius:8px;
+  padding:0 8px; font-size:13px; font-family:inherit; color:var(--neutral-title); background:transparent; }
+.gst-addr-tbl input:hover{ border-color:var(--neutral-3); background:var(--n-white); }
+.gst-addr-tbl input:focus{ outline:none; border-color:var(--pri); background:var(--n-white); box-shadow:0 0 0 2px var(--pri-soft); }
+.gst-addr-tbl .c-chk{ width:34px; }
+.gst-addr-tbl .c-chk input{ width:15px; height:15px; }
+.gst-addr-tbl .c-price{ width:104px; }
+.gst-addr-tbl .c-owner{ width:150px; }
+.gst-addr-tbl .c-act{ width:56px; text-align:right; }
+.gst-addr-own{ display:inline-block; padding:2px 8px; border-radius:var(--r-pill); font-size:11px; font-weight:600;
+  color:var(--neutral-6); background:var(--neutral-1); border:1px solid var(--neutral-3); white-space:nowrap; }
+.gst-btn-danger{ color:var(--danger,#c0392b)!important; border-color:var(--danger-line,#f0c2b8)!important;
+  background:var(--danger-soft,#fff2ee)!important; }
+.gst-dup-grp{ border:1px solid var(--neutral-2); border-radius:12px; margin:12px 0; overflow:hidden; }
+.gst-dup-hd{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 12px;
+  background:var(--neutral-0); border-bottom:1px solid var(--neutral-2); font-size:12px; color:var(--neutral-6); }
+.gst-dup-hd b{ font-size:13px; color:var(--neutral-title); }
+.gst-dup-row{ display:flex; align-items:center; gap:10px; padding:8px 12px; border-bottom:1px dashed var(--neutral-2); }
+.gst-dup-row:last-child{ border-bottom:0; }
+.gst-dup-row .tx{ flex:1 1 auto; min-width:0; color:var(--neutral-6); font-size:13px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .gst-empty{ flex:1 1 auto; display:flex; align-items:center; justify-content:center;
   color:var(--neutral-4); font-size:14px; padding:40px; }
 .gst-detail{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
@@ -3682,6 +3763,7 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
 .gst-feed-time{ display:block; margin-top:3px; font-size:11px; color:var(--neutral-4); white-space:nowrap; }
 @media (max-width:980px){
   .gst-wrap{ flex-direction:column; }
+  .gst-fold{ display:none; }
   .gst-left{ flex:0 0 260px; width:auto; }
   .gst-right{ min-height:360px; }
   .gst-form{ grid-template-columns:1fr; }
@@ -3894,6 +3976,25 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
 .page[data-page="stat"]{ background:var(--neutral-1); }
 .page[data-page="stat"] .stPage{ flex:1 1 auto; min-height:0; overflow:auto; padding:18px 22px 40px; }
 .stPage *{ box-sizing:border-box; }
+.stPage .stLock{ display:none; }
+.stPage.locked > *:not(#stLock){ display:none!important; }
+.stPage.locked #stLock{ display:flex; }
+.stLock{ flex:1 1 auto; min-height:0; align-items:center; justify-content:center; padding:24px; }
+.stLockBox{ width:min(380px,92%); background:var(--n-white); border:1px solid var(--neutral-2); border-radius:16px;
+  box-shadow:var(--shadow-1); padding:28px 26px; text-align:center; }
+.stLockIco{ width:52px; height:52px; margin:0 auto 12px; border-radius:50%; background:var(--neutral-1);
+  display:flex; align-items:center; justify-content:center; color:var(--neutral-6); }
+.stLockIco svg{ width:24px; height:24px; stroke:currentColor; fill:none; stroke-width:1.8;
+  stroke-linecap:round; stroke-linejoin:round; }
+.stLockTitle{ font-size:18px; font-weight:700; color:var(--neutral-title); }
+.stLockHint{ font-size:12px; color:var(--neutral-5); margin-top:5px; line-height:1.6; }
+.stLockForm{ display:flex; flex-direction:column; gap:8px; margin-top:16px; }
+.stLockForm input{ height:38px; border:1px solid var(--neutral-3); border-radius:9px; background:var(--n-white);
+  color:var(--neutral-ink); font-size:13px; padding:0 11px; font-family:inherit; }
+.stLockForm input:focus{ outline:none; border-color:var(--pri); box-shadow:0 0 0 3px var(--pri-soft); }
+.stLockForm .stBtn{ width:100%; height:38px; min-height:38px!important; }
+.stLockErr{ min-height:18px; margin-top:8px; font-size:11px; color:var(--danger); line-height:1.5; }
+.stLockBox .stLink{ margin-top:2px; font-size:11px; }
 .stHead{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
 .stTitle{ font-size:20px; font-weight:700; color:var(--neutral-title); letter-spacing:-.01em; white-space:nowrap; }
 .stTitle span{ font-size:13px; font-weight:500; color:var(--neutral-5); margin-left:6px; }
@@ -4205,7 +4306,7 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
              （直角 + 无框，和清单表一致）。这里只保留 flex 撑开与滚动。 -->
         <div class="dtablebox" style="flex:1;min-height:0;overflow:auto">
           <!-- 2026-10-07 18:57 表头与清单表统一：无竖线、居中、span 包裹（对齐方式交给 CSS，这里去掉行内 style） -->
-          <table class="dtable dprice"><thead><tr><th><span>药名</span></th><th style="width:34px"><span>单位</span></th><th class="num" style="width:50px"><span title="元/g">零售价</span></th><th class="num" style="width:50px"><span title="元/kg">批发价</span></th><th class="num" style="width:50px"><span title="元/kg">进货价</span></th><th class="num" style="width:50px"><span title="元/kg">建议价</span></th></tr></thead><tbody id="dBody"></tbody></table>
+          <table class="dtable dprice"><thead><tr><th><span>药名</span></th></tr></thead><tbody id="dBody"></tbody></table>
         </div>
         <div style="font-size:11px;color:#666;margin-top:4px;flex:0 0 auto" id="dStat"></div>
       </div>
@@ -4505,8 +4606,19 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
         <!-- 批量结款：生成的结款明细图片（可复制 / 下载，发客户核对付款） -->
         <div class="modal" id="wpPayModal">
           <div class="wp-mw wp-pay-mw">
-            <div class="wp-mh">批量结款 · 结款明细 <button class="x" type="button" onclick="WPlan.closeModal('wpPayModal')">×</button></div>
-            <div class="wp-mb"><div class="wp-pay-body" id="wpPayBody"><div class="wp-empty">正在生成…</div></div></div>
+            <div class="wp-mh"><span id="wpPayTitle">批量结款 · 结款明细</span> <button class="x" type="button" onclick="WPlan.closeModal('wpPayModal')">×</button></div>
+            <div class="wp-mb">
+              <div class="wp-reuse-tabs wp-pay-tabs" id="wpPayTabs" style="display:none">
+                <button id="wpPayTabImg" type="button" class="on" onclick="WPlan.payView('img')">导图</button>
+                <button id="wpPayTabList" type="button" onclick="WPlan.payView('list')">清单表格</button>
+                <span class="spacer"></span>
+                <label class="wp-pay-amtck" id="wpPayAmtWrap" style="display:none">
+                  <input type="checkbox" id="wpPayShowAmt" checked onchange="WPlan.payShowAmt(this.checked)">显示金额
+                </label>
+                <button id="wpPayPrintBtn" class="btn sm pri" type="button" style="display:none" onclick="WPlan.printPayList()">打印清单</button>
+              </div>
+              <div class="wp-pay-body" id="wpPayBody"><div class="wp-empty">正在生成…</div></div>
+            </div>
             <div class="wp-mb-actions">
               <button class="btn" type="button" onclick="WPlan.closeModal('wpPayModal')">关闭</button>
               <button class="btn" type="button" onclick="WPlan.copyPay()">复制图片</button>
@@ -5165,9 +5277,15 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
                   <button class="gst-clear" id="gstClear" type="button" title="清除搜索" onclick="Guest.clearSearch()">×</button>
                 </div>
                 <button class="btn pri gst-add-btn" type="button" onclick="Guest.newCustomer()">+ 新增客户</button>
+                <div class="gst-seg">
+                  <button type="button" class="on" data-mode="guest" onclick="Guest.setMode('guest')">客户档案</button>
+                  <button type="button" data-mode="addr" onclick="Guest.setMode('addr')">地址管理</button>
+                </div>
               </div>
               <div class="gst-list" id="gstList"></div>
             </aside>
+
+            <button class="gst-fold" id="gstFold" type="button" title="收起客户列表" onclick="Guest.foldToggle()">‹</button>
 
             <!-- 右：客户详情（独立滚动） -->
             <main class="gst-card gst-right">
@@ -5228,6 +5346,27 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
                   </div>
                 </div>
               </div>
+              <!-- 地址管理（全量：可按客人筛选、批量改价/删除、重复地址归并） -->
+              <div class="gst-adm" id="gstAddrModule" style="display:none">
+                <div class="gst-adm-head">
+                  <b>地址管理</b>
+                  <span class="gst-tool-hint" id="gstAddrCount"></span>
+                  <span class="gst-spacer"></span>
+                  <input class="gst-mini-search" id="gstAddrSearch" placeholder="搜索地址 / 客人" oninput="Guest.renderAddr()">
+                  <button class="btn sm" type="button" id="gstDupBtn" onclick="Guest.addrDup()">重复地址 <b id="gstDupCount"></b></button>
+                  <button class="btn pri sm" type="button" onclick="Guest.addrNew()">+ 新增地址</button>
+                </div>
+                <div class="gst-adm-batch" id="gstAddrBatch" style="display:none">
+                  <span>已选 <b id="gstAddrSelN">0</b> 条</span>
+                  <label>跑腿价 <input id="gstBatchPt" type="number" min="0" step="0.01" placeholder="元"></label>
+                  <button class="btn sm" type="button" onclick="Guest.addrBatchPrice('p')">套用</button>
+                  <label>闪送价 <input id="gstBatchEx" type="number" min="0" step="0.01" placeholder="元"></label>
+                  <button class="btn sm" type="button" onclick="Guest.addrBatchPrice('e')">套用</button>
+                  <span class="gst-spacer"></span>
+                  <button class="btn sm gst-btn-danger" type="button" onclick="Guest.addrBatchDel()">删除选中</button>
+                </div>
+                <div class="gst-adm-body" id="gstAddrList"></div>
+              </div>
             </main>
           </div>
         </div>
@@ -5235,6 +5374,37 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
 
       <section class="page" data-page="stat">
         <div class="pageBody stPage">
+          <div class="stLock" id="stLock">
+            <div class="stLockBox">
+              <div class="stLockIco">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              </div>
+              <div class="stLockTitle">统计数据已锁定</div>
+              <div class="stLockHint" id="stLockHint">请输入密码查看</div>
+
+              <div class="stLockForm" id="stPwForm">
+                <input type="password" id="stPwInput" maxlength="32" placeholder="请输入密码" autocomplete="off">
+                <button type="button" class="stBtn pri" id="stPwOk">解锁</button>
+              </div>
+
+              <div class="stLockForm" id="stPwSetForm" style="display:none">
+                <input type="password" id="stPwNew" maxlength="32" placeholder="设置密码（至少 4 位）" autocomplete="off">
+                <input type="password" id="stPwNew2" maxlength="32" placeholder="再输入一次" autocomplete="off">
+                <button type="button" class="stBtn pri" id="stPwSetOk">设置并进入</button>
+              </div>
+
+              <div class="stLockForm" id="stPwChangeForm" style="display:none">
+                <input type="password" id="stPwOld" maxlength="32" placeholder="当前密码" autocomplete="off">
+                <input type="password" id="stPwChg1" maxlength="32" placeholder="新密码（至少 4 位）" autocomplete="off">
+                <input type="password" id="stPwChg2" maxlength="32" placeholder="再输入一次" autocomplete="off">
+                <button type="button" class="stBtn pri" id="stPwChgOk">保存新密码</button>
+              </div>
+
+              <div class="stLockErr" id="stPwErr"></div>
+              <button type="button" class="stLink" id="stPwChangeLink">修改密码</button>
+            </div>
+          </div>
+
           <div class="stHead">
             <div class="stTitle">经营统计 <span id="stRangeLabel">今日</span></div>
             <div class="stSeg" id="stSeg">
@@ -5251,6 +5421,7 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
               <input type="date" id="stTo" class="stDate">
             </div>
             <span class="stSpacer"></span>
+            <button type="button" class="stBtn" id="stLockNow">锁定</button>
             <button type="button" class="stBtn pri" id="stExport">导出明细</button>
           </div>
 
@@ -5358,6 +5529,10 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
         <div class="gst-f gst-full"><label>药方内容 *</label><textarea id="gstCfItems" rows="8" placeholder="例如：桂枝 10g 白芍 10g 甘草 5g（空格或换行分隔，自动带出单价）"></textarea>
           <div class="gst-hint" id="gstCfHint">保存后可在「常用方」中一键复用，自动跳转到药方打印页。</div>
         </div>
+        <div class="gst-f gst-full"><label>备注</label><input id="gstCfRemark" placeholder="煎法 / 用法 / 其它说明（选填）"></div>
+        <div class="gst-f gst-full"><label>加工</label><textarea id="gstCfProc" rows="3" placeholder="每行一项，最后写金额：如&#10;打超细粉 300&#10;代煎 50"></textarea>
+          <div class="gst-hint">复用时会连同加工一起带入小订单，可在订单里继续改。</div>
+        </div>
       </div>
     </div>
     <div class="foot">
@@ -5371,6 +5546,26 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
   <div class="dlg">
     <header>处方预览<span class="spacer"></span><span class="x" data-close>✕</span></header>
     <div class="body" id="rxPreviewBody"></div>
+  </div>
+</div>
+
+<!-- ================= 地址管理：新增 / 编辑 ================= -->
+<div class="modal" id="gstAddrModal">
+  <div class="dlg" style="width:480px">
+    <header><span id="gstAddrDlgTitle">新增地址</span><span class="spacer"></span><span class="x" data-close>✕</span></header>
+    <div class="body">
+      <div class="gst-form gst-form-dlg">
+        <div class="gst-f gst-full"><label>归属客人 *</label><input id="gstAddrOwner" placeholder="客户姓名，如 凌菁璐"></div>
+        <div class="gst-f gst-full"><label>地址 *</label><input id="gstAddrText" placeholder="收货 / 配送地址"></div>
+        <div class="gst-f"><label>跑腿价</label><input id="gstAddrPt" type="number" min="0" step="0.01" placeholder="元"></div>
+        <div class="gst-f"><label>闪送价</label><input id="gstAddrEx" type="number" min="0" step="0.01" placeholder="元"></div>
+      </div>
+      <div class="gst-hint" id="gstAddrHint">价格可留空，保存后也能在列表里直接改；同一客人下地址不会重复。</div>
+    </div>
+    <div class="foot">
+      <button class="btn" type="button" data-close>取消</button>
+      <button class="btn pri" type="button" onclick="Guest.addrSave()">保存</button>
+    </div>
   </div>
 </div>
 
@@ -5919,6 +6114,52 @@ function addrsOf(name){
   var a=m[k];
   return Array.isArray(a)?a:[];
 }
+/* ---------- 姓名 → 地址归属（2026-12-23） ----------
+   「凌菁璐 方一」「凌菁璐 方二」只是同一位客人的不同方子/备注，地址应落在「凌菁璐」名下；
+   而「凌菁璐 陆美英」这种两个人名连写，真正要看的地址是最后那段「陆美英」。
+   规则：① 整串本身有地址 → 用它；② 否则从最后一段往前找，
+        第一个「在地址库里确实有地址」的分段就是归属人。 */
+function addrNameSegs(name){
+  return String(name||'').trim().split(/[ ,，、\u3000]+/).filter(function(s){ return s; });
+}
+function addrOwnerChain(name){
+  var full=String(name||'').trim();
+  if(!full) return [];
+  var m=loadAddrs(), chain=[];
+  if(Array.isArray(m[full]) && m[full].length) chain.push(full);
+  var segs=addrNameSegs(full);
+  for(var i=segs.length-1;i>=0;i--){
+    var s=segs[i];
+    if(s===full || chain.indexOf(s)>=0) continue;
+    if(Array.isArray(m[s]) && m[s].length) chain.push(s);
+  }
+  return chain;
+}
+/* 该姓名可用地址 = 自己的 + 继承来的，每条带 __owner（归属人）/__own（是否本人） */
+function addrsResolve(name){
+  var full=String(name||'').trim();
+  var chain=addrOwnerChain(full), out=[], seen={};
+  for(var i=0;i<chain.length;i++){
+    var list=addrsOf(chain[i]);
+    for(var j=0;j<list.length;j++){
+      var key=String(list[j].a||'').trim();
+      if(!key || seen[key]) continue;
+      seen[key]=1;
+      out.push({a:list[j].a, p:list[j].p, e:list[j].e,
+                __owner:chain[i], __own:(chain[i]===full)});
+    }
+  }
+  return out;
+}
+/* 新增地址该写进谁名下：自己有 → 自己；否则落到继承到的归属人；都解析不出 → 整串 */
+function addrWriteOwner(name){
+  var full=String(name||'').trim();
+  if(!full) return full;
+  var m=loadAddrs();
+  if(Array.isArray(m[full]) && m[full].length) return full;
+  var chain=addrOwnerChain(full);
+  return chain.length ? chain[0] : full;
+}
 function addAddr(name,addr,pt,ex){
   var k=String(name||'').trim(), a=String(addr||'').trim();
   if(!k||!a) return false;
@@ -6126,7 +6367,7 @@ function addrShow(){
 function addrSummary(){
   var s=$('addrSum'); if(!s) return;
   var cur=$('fAddr')?$('fAddr').value.trim():'';
-  var list=$('fName').value.trim()?addrsOf($('fName').value.trim()):[];
+  var list=$('fName').value.trim()?addrsResolve($('fName').value.trim()):[];
   var text='', addr='';
   if(cur){ text=cur; addr=cur; }
   else if(list.length){ text=list[0].a||''; addr=text; }
@@ -6186,15 +6427,17 @@ function renderAddrMenu(){
     box.innerHTML='<div class="nempty">（先填写姓名，这里就会列出该姓名用过的所有地址）</div>';
     return;
   }
-  var list=addrsOf(nm);
+  var list=addrsResolve(nm);
   var h='<div class="ahead"><b>'+esc(nm)+' 用过的地址</b>'
       +'<span class="cnt">共 '+list.length+' 条（地址、跑腿价、闪送价改完自动保存；快递费请在上面手填）</span></div>';
   if(!list.length){
     h+='<div class="nempty">（还没有保存过地址：在上面填好地址和跑腿/闪送价，点「新增」即可）</div>';
   }else{
     for(var i=0;i<list.length;i++){
-      h+='<div class="arow" data-i="'+i+'">'
-        +'<input class="aedit" data-edit="'+i+'" value="'+esc(list[i].a)+'" title="可直接修改地址文字，改完自动保存">'
+      var sh=list[i].__owner!==nm;
+      h+='<div class="arow" data-i="'+i+'" data-owner="'+esc(list[i].__owner)+'">'
+        +'<input class="aedit" data-edit="'+i+'" data-old="'+esc(list[i].a)+'" value="'+esc(list[i].a)+'" title="可直接修改地址文字，改完自动保存">'
+        +(sh?'<span class="ashared" title="这条地址存在「'+esc(list[i].__owner)+'」名下">共享 '+esc(list[i].__owner)+'</span>':'')
         +'<span class="aprice">'
           +'<span>跑腿</span><input type="number" min="0" step="0.01" data-pt="'+i+'" value="'+esc(list[i].p||'')+'" placeholder="元">'
           +'<span>闪送</span><input type="number" min="0" step="0.01" data-ex="'+i+'" value="'+esc(list[i].e||'')+'" placeholder="元">'
@@ -6213,7 +6456,7 @@ function renderAddrMenu(){
 function useAddr(a,kind){
   $('fAddr').value=a;
   var nm=$('fName').value.trim();
-  var hit=addrsOf(nm).filter(function(x){ return x.a===a; })[0];
+  var hit=addrsResolve(nm).filter(function(x){ return x.a===a; })[0];
   if(hit&&kind==='pt'){
     if(hit.p==null||hit.p===''){ toastErr('这条地址还没填跑腿价，请先在左边清单里填上'); return; }
     $('cbPaotui').checked=true;   $('fPaotui').value=n(hit.p);
@@ -7853,12 +8096,18 @@ function gstOrdersWrite(arr){
   RX_STORE.setItem('rx_wplan_v1', JSON.stringify(arr));
 }
 function gstIsPaid(o){ return !!(o && (o.paid==='1' || o.paid===true || o.paid==='paid')); }
+/* 付数倍率：普通药方按付数放大；qtyAbs = 小数付复用（如 0.6 付）时数量已在明细里
+   折算成最终量，金额 / 重量不再重复乘付数 */
+function blockMul(b){
+  if(b && b.qtyAbs) return 1;
+  return n(b && b.doses) || 1;
+}
 function gstOrderAmount(o){
   var total=0, bs=(o&&o.blocks)||[], i, j;
   for(i=0;i<bs.length;i++){
     var b=bs[i], sub=0, its=(b&&b.items)||[];
     for(j=0;j<its.length;j++) sub+=gstItemAmt(its[j]);
-    total += sub*(n(b&&b.doses)||1);
+    total += sub*blockMul(b);
   }
   return total;
 }
@@ -7973,16 +8222,58 @@ function gstGuestRx(guest){
 /* ---------- 客人管理页面模块 ---------- */
 var Guest=(function(){
   var _tab='feed', _search='', _month='';
+  var _mode='guest', _addrView='list', _addrSel={}, _addrRows=[], _dupGroups=[];
 
   function ensure(){
     if(!$('gstList')) return;
     gstLoadCf();
+    applyMode();
     renderList();
     if(GUEST_CUR && GUESTS[GUEST_CUR]) renderDetail(true);
     guestLoadAll().then(function(){
       renderList();
       if(GUEST_CUR && GUESTS[GUEST_CUR]) renderDetail(false);
+      if(_mode==='addr') renderAddr();
     });
+  }
+  /* 客户档案 / 地址管理 两种模式：地址管理时把左侧客户列表收起，表格铺满 */
+  function applyMode(){
+    var wrap=document.querySelector('.gst-wrap');
+    var adm=$('gstAddrModule'), dt=$('gstDetail'), em=$('gstEmpty');
+    var tabs=document.querySelectorAll('.gst-seg button');
+    for(var i=0;i<tabs.length;i++) tabs[i].classList.toggle('on', tabs[i].getAttribute('data-mode')===_mode);
+    if(_mode==='addr'){
+      if(wrap) wrap.classList.add('folded');
+      setFoldGlyph(true);
+      if(adm) adm.style.display='flex';
+      if(dt) dt.style.display='none';
+      if(em) em.style.display='none';
+    }else{
+      if(wrap) wrap.classList.remove('folded');
+      setFoldGlyph(false);
+      if(adm) adm.style.display='none';
+      var g=GUESTS[GUEST_CUR];
+      if(g){ if(em) em.style.display='none'; if(dt) dt.style.display='flex'; }
+      else { if(em) em.style.display='flex'; if(dt) dt.style.display='none'; }
+    }
+  }
+  function setFoldGlyph(folded){
+    var b=$('gstFold'); if(!b) return;
+    b.textContent=folded?'›':'‹';
+    b.title=folded?'展开客户列表':'收起客户列表';
+  }
+  function foldToggle(){
+    var wrap=document.querySelector('.gst-wrap'); if(!wrap) return;
+    var folded=wrap.classList.toggle('folded');
+    setFoldGlyph(folded);
+    if(!folded && _mode==='addr') renderAddr();   /* 展开后地址表按新宽度重排 */
+  }
+  function setMode(m){
+    _mode=(m==='addr')?'addr':'guest';
+    _addrSel={}; _addrView='list';
+    applyMode();
+    if(_mode==='addr') renderAddr();
+    else renderDetail(false);
   }
   function setSearch(v){
     _search=String(v||'').trim().toLowerCase();
@@ -8032,7 +8323,16 @@ var Guest=(function(){
   }
   function pick(name){
     if(!GUESTS[name]) return;
-    GUEST_CUR=name; _tab='feed';
+    GUEST_CUR=name;
+    if(_mode==='addr'){
+      /* 地址管理下点客户 = 筛出这位客人的地址 */
+      renderList();
+      var sb=$('gstAddrSearch'); if(sb) sb.value=name;
+      _addrView='list'; _addrSel={};
+      renderAddr();
+      return;
+    }
+    _tab='feed';
     renderList(); renderDetail(true);
     var body=$('gstDetail') && $('gstDetail').querySelector('.gst-detail-body');
     if(body) body.scrollTop=0;
@@ -8045,6 +8345,7 @@ var Guest=(function(){
   function renderDetail(){
     var g=GUESTS[GUEST_CUR];
     var e=$('gstEmpty'), d=$('gstDetail');
+    if(_mode==='addr'){ if(e) e.style.display='none'; if(d) d.style.display='none'; return; }
     if(!g){
       if(e) e.style.display='flex';
       if(d) d.style.display='none';
@@ -8253,6 +8554,305 @@ var Guest=(function(){
       renderDaily();
     });
   }
+
+  /* ================= 地址管理（2026-12-23） =================
+     数据就是处方打印页用的那份地址簿（rx_addr_v1 ↔ Supabase addresses 表），
+     这里只是换一个更大的界面做批量维护；改价/删除/改名都会同步本机与云端。 */
+  function addrKey(owner, a){ return owner+'\u0001'+a; }
+  function addrAllRows(){
+    var m=loadAddrs(), rows=[];
+    for(var k in m){
+      if(!Object.prototype.hasOwnProperty.call(m,k)) continue;
+      var list=m[k]; if(!Array.isArray(list)) continue;
+      for(var i=0;i<list.length;i++){
+        if(!list[i] || !String(list[i].a||'').trim()) continue;
+        rows.push({owner:k, a:String(list[i].a), p:list[i].p||'', e:list[i].e||''});
+      }
+    }
+    rows.sort(function(x,y){
+      if(x.owner!==y.owner) return x.owner<y.owner?-1:1;
+      return x.a<y.a?-1:(x.a>y.a?1:0);
+    });
+    return rows;
+  }
+  function addrNormKey(s){
+    return String(s||'').replace(/\s+/g,'')
+      .replace(/[（]/g,'(').replace(/[）]/g,')')
+      .replace(/[，]/g,',').replace(/[。]/g,'.')
+      .replace(/[－—–]/g,'-').toLowerCase();
+  }
+  function addrDupList(){
+    var rows=addrAllRows(), map={}, order=[], out=[];
+    for(var i=0;i<rows.length;i++){
+      var k=addrNormKey(rows[i].a);
+      if(!k) continue;
+      if(!map[k]){ map[k]=[]; order.push(k); }
+      map[k].push(rows[i]);
+    }
+    for(var j=0;j<order.length;j++){
+      var g=map[order[j]];
+      if(g.length<2) continue;
+      var owners={}, cnt=0;
+      for(var t=0;t<g.length;t++){ if(!owners[g[t].owner]){ owners[g[t].owner]=1; cnt++; } }
+      out.push({rows:g, owners:cnt});
+    }
+    return out;
+  }
+  function addrDeleteRow(owner, addrText){
+    var m=loadAddrs();
+    if(!Array.isArray(m[owner])) return false;
+    m[owner]=m[owner].filter(function(x){ return String(x.a||'')!==addrText; });
+    if(!m[owner].length) delete m[owner];
+    saveAddrMap(m);
+    supaDelAddrRow(owner, addrText);
+    return true;
+  }
+  function addrSetPrice(owner, addrText, patch){
+    var m=loadAddrs();
+    if(!Array.isArray(m[owner])) return false;
+    var list=m[owner], hit=null;
+    for(var i=0;i<list.length;i++){ if(String(list[i].a||'')===addrText){ hit=list[i]; break; } }
+    if(!hit) return false;
+    if(patch.p!=null) hit.p=patch.p;
+    if(patch.e!=null) hit.e=patch.e;
+    saveAddrMap(m);
+    supaPushAddr(owner, list);
+    return true;
+  }
+  function renderAddr(){
+    var box=$('gstAddrList'); if(!box) return;
+    _addrRows=addrAllRows();
+    _dupGroups=addrDupList();
+    /* 选中项可能已被删除/合并，先清掉失效勾选，避免批量操作误统计 */
+    var exists={};
+    for(var e2=0;e2<_addrRows.length;e2++) exists[addrKey(_addrRows[e2].owner,_addrRows[e2].a)]=1;
+    for(var sk in _addrSel){ if(!exists[sk]) delete _addrSel[sk]; }
+    var dupN=0;
+    for(var d=0;d<_dupGroups.length;d++) dupN+=_dupGroups[d].rows.length;
+    if($('gstDupCount')) $('gstDupCount').textContent=dupN?('('+dupN+')'):'';
+    if($('gstDupBtn')) $('gstDupBtn').classList.toggle('gst-btn-danger', !!dupN);
+
+    if(_addrView==='dup'){ renderAddrDup(); return; }
+
+    var kw=String(($('gstAddrSearch')&&$('gstAddrSearch').value)||'').trim().toLowerCase();
+    var shown=[];
+    for(var i=0;i<_addrRows.length;i++){
+      var r=_addrRows[i];
+      if(kw && (r.owner+' '+r.a).toLowerCase().indexOf(kw)<0) continue;
+      shown.push(r);
+    }
+    _addrRows=shown;
+    if($('gstAddrCount')){
+      $('gstAddrCount').textContent='共 '+shown.length+' 条地址'+(kw?'（筛选）':'');
+    }
+    updateAddrBatchBar();
+
+    if(!shown.length){
+      box.innerHTML='<div class="gst-empty-row">'+(kw?'没有匹配的地址':'还没有保存过地址。点右上角「+ 新增地址」，或在药方打印页填地址时自动收录')+'</div>';
+      return;
+    }
+    var allSel=true;
+    for(var s=0;s<shown.length;s++){ if(!_addrSel[addrKey(shown[s].owner,shown[s].a)]){ allSel=false; break; } }
+    var h='<table class="gst-addr-tbl"><thead><tr>'
+      +'<th class="c-chk"><input type="checkbox" '+(allSel?'checked':'')+' title="全选当前列表" onclick="Guest.addrSelAll(this.checked)"></th>'
+      +'<th>地址</th><th class="c-owner">归属客人</th>'
+      +'<th class="c-price">跑腿价</th><th class="c-price">闪送价</th><th class="c-act">操作</th>'
+      +'</tr></thead><tbody>';
+    for(var k=0;k<shown.length;k++){
+      var row=shown[k], key=addrKey(row.owner,row.a), checked=!!_addrSel[key];
+      h+='<tr>'
+        +'<td class="c-chk"><input type="checkbox" '+(checked?'checked':'')+' onclick="Guest.addrSel('+k+',this.checked)"></td>'
+        +'<td><input type="text" value="'+esc(row.a)+'" title="直接改地址文字，回车或点别处保存" '
+          +'onchange="Guest.addrRename('+k+',this.value)"></td>'
+        +'<td class="c-owner"><span class="gst-addr-own">'+esc(row.owner)+'</span></td>'
+        +'<td class="c-price"><input type="number" min="0" step="0.01" value="'+esc(row.p)+'" placeholder="—" '
+          +'onchange="Guest.addrPrice('+k+',\'p\',this.value)"></td>'
+        +'<td class="c-price"><input type="number" min="0" step="0.01" value="'+esc(row.e)+'" placeholder="—" '
+          +'onchange="Guest.addrPrice('+k+',\'e\',this.value)"></td>'
+        +'<td class="c-act"><button class="btn sm gst-btn-danger" type="button" onclick="Guest.addrDel('+k+')">删除</button></td>'
+        +'</tr>';
+    }
+    h+='</tbody></table>';
+    box.innerHTML=h;
+  }
+  function updateAddrBatchBar(){
+    var n=0, k;
+    for(k in _addrSel){ if(_addrSel[k]) n++; }
+    if($('gstAddrSelN')) $('gstAddrSelN').textContent=n;
+    if($('gstAddrBatch')) $('gstAddrBatch').style.display=n?'flex':'none';
+  }
+  function addrSel(i, on){
+    var r=_addrRows[i]; if(!r) return;
+    if(on) _addrSel[addrKey(r.owner,r.a)]=1;
+    else delete _addrSel[addrKey(r.owner,r.a)];
+    updateAddrBatchBar();
+  }
+  function addrSelAll(on){
+    if(on){
+      for(var i=0;i<_addrRows.length;i++) _addrSel[addrKey(_addrRows[i].owner,_addrRows[i].a)]=1;
+    }else{ _addrSel={}; }
+    renderAddr();
+  }
+  function addrRename(i, val){
+    var r=_addrRows[i]; if(!r) return;
+    var nn=String(val||'').trim();
+    if(!nn || nn===r.a){ renderAddr(); return; }
+    if(renameAddr(r.owner, r.a, nn)) toast('已保存地址');
+    else toastErr('改名失败，请检查是否有同名地址');
+    renderAddr();
+  }
+  function addrPrice(i, kind, val){
+    var r=_addrRows[i]; if(!r) return;
+    var patch={}; patch[kind]=String(val==null?'':val).trim();
+    addrSetPrice(r.owner, r.a, patch);
+    renderAddr();
+  }
+  function addrDel(i){
+    var r=_addrRows[i]; if(!r) return;
+    if(!confirm('删除「'+r.owner+'」的地址？\n'+r.a+'\n会同时删除本机和云端，不影响历史处方。')) return;
+    addrDeleteRow(r.owner, r.a);
+    renderAddr(); renderList();
+    toast('已删除地址');
+  }
+  function addrBatchPrice(kind){
+    var inp=$(kind==='p'?'gstBatchPt':'gstBatchEx');
+    var v=String(inp&&inp.value!=null?inp.value:'').trim();
+    if(v===''){ toastErr('请先填要套用的金额'); if(inp) inp.focus(); return; }
+    var patch={}; patch[kind]=v;
+    var n=0, k;
+    for(k in _addrSel){
+      if(!_addrSel[k]) continue;
+      var pos=k.indexOf('\u0001'); if(pos<0) continue;
+      if(addrSetPrice(k.slice(0,pos), k.slice(pos+1), patch)) n++;
+    }
+    if(!n){ toastErr('没有选中可改价的地址'); return; }
+    toast('已给 '+n+' 条地址设置'+(kind==='p'?'跑腿价':'闪送价')+' ¥'+v);
+    if(inp) inp.value='';
+    _addrSel={}; renderAddr();
+  }
+  function addrBatchDel(){
+    var n=0, k, list=[];
+    for(k in _addrSel){ if(_addrSel[k]){ n++; list.push(k); } }
+    if(!n){ toastErr('请先勾选地址'); return; }
+    if(!confirm('删除选中的 '+n+' 条地址？\n会同时删除本机和云端，不影响历史处方。')) return;
+    for(var i=0;i<list.length;i++){
+      var pos=list[i].indexOf('\u0001'); if(pos<0) continue;
+      addrDeleteRow(list[i].slice(0,pos), list[i].slice(pos+1));
+    }
+    _addrSel={}; renderAddr(); renderList();
+    toast('已删除 '+n+' 条地址');
+  }
+  /* ---- 新增地址弹窗 ---- */
+  function addrNew(){
+    if($('gstAddrDlgTitle')) $('gstAddrDlgTitle').textContent='新增地址';
+    if($('gstAddrOwner')) $('gstAddrOwner').value=GUEST_CUR||'';
+    if($('gstAddrText')) $('gstAddrText').value='';
+    if($('gstAddrPt')) $('gstAddrPt').value='';
+    if($('gstAddrEx')) $('gstAddrEx').value='';
+    var m=$('gstAddrModal'); if(m) m.classList.add('on');
+    setTimeout(function(){ if($('gstAddrOwner')) $('gstAddrOwner').focus(); },50);
+  }
+  function addrSave(){
+    var owner=String($('gstAddrOwner').value||'').trim();
+    var a=String($('gstAddrText').value||'').trim();
+    if(!owner){ toastErr('请填归属客人'); $('gstAddrOwner').focus(); return; }
+    if(!a){ toastErr('请填地址'); $('gstAddrText').focus(); return; }
+    addAddr(owner, a, $('gstAddrPt').value.trim(), $('gstAddrEx').value.trim());
+    var m=$('gstAddrModal'); if(m) m.classList.remove('on');
+    _addrView='list'; renderAddr(); renderList();
+    toast('已保存「'+owner+'」的地址');
+  }
+  /* ---- 重复地址 ---- */
+  function addrDup(){
+    _addrView=(_addrView==='dup')?'list':'dup';
+    renderAddr();
+  }
+  function renderAddrDup(){
+    var box=$('gstAddrList'); if(!box) return;
+    if($('gstAddrCount')) $('gstAddrCount').textContent='重复地址待处理';
+    if($('gstAddrBatch')) $('gstAddrBatch').style.display='none';
+    var groups=_dupGroups;
+    var h='<div class="gst-dup-hd" style="border:0;background:transparent;padding:12px 0">'
+      +'<b>重复地址待处理</b>'
+      +'<span>'+(groups.length?('共 '+groups.length+' 组，同一条地址出现在多处（忽略空格/全半角标点后比较）'):'没有发现重复地址')+'</span>'
+      +'<span class="gst-spacer"></span>'
+      +'<button class="btn sm" type="button" onclick="Guest.addrDup()">返回地址列表</button>'
+      +'</div>';
+    for(var i=0;i<groups.length;i++){
+      var g=groups[i], owners=[], seen={};
+      for(var j=0;j<g.rows.length;j++){
+        if(!seen[g.rows[j].owner]){ seen[g.rows[j].owner]=1; owners.push(g.rows[j].owner); }
+      }
+      h+='<div class="gst-dup-grp">'
+        +'<div class="gst-dup-hd"><b>重复 '+g.rows.length+' 条</b><span>涉及 '+g.owners+' 位客人</span>'
+        +'<span class="gst-spacer"></span><span>归入</span>'
+        +'<select id="gstDupSel_'+i+'" class="gst-month" style="height:30px">'
+        +owners.map(function(o){ return '<option value="'+esc(o)+'">'+esc(o)+'</option>'; }).join('')
+        +'</select>'
+        +'<button class="btn sm pri" type="button" onclick="Guest.dupMerge('+i+')">合并到该客人</button>'
+        +'<button class="btn sm gst-btn-danger" type="button" onclick="Guest.dupClean('+i+')">只保留第一条</button>'
+        +'</div>';
+      for(var k=0;k<g.rows.length;k++){
+        var r=g.rows[k];
+        h+='<div class="gst-dup-row">'
+          +'<span class="tx" title="'+esc(r.a)+'">'+esc(r.a)+'</span>'
+          +'<span class="gst-addr-own">'+esc(r.owner)+'</span>'
+          +'<span class="gst-tool-hint">跑腿 '+(r.p!==''?'¥'+money(r.p):'—')+' · 闪送 '+(r.e!==''?'¥'+money(r.e):'—')+'</span>'
+          +'</div>';
+      }
+      h+='</div>';
+    }
+    box.innerHTML=h;
+  }
+  function dupMerge(i){
+    var g=_dupGroups[i]; if(!g) return;
+    var sel=$('gstDupSel_'+i);
+    var keepOwner=sel?sel.value:(g.rows[0]&&g.rows[0].owner);
+    if(!keepOwner) return;
+    var base=g.rows[0], keep=null;
+    for(var j=0;j<g.rows.length;j++){ if(g.rows[j].owner===keepOwner){ keep=g.rows[j]; break; } }
+    var keepAddr=keep?keep.a:base.a;
+    addAddr(keepOwner, keepAddr, keep?keep.p:base.p, keep?keep.e:base.e);
+    for(var k=0;k<g.rows.length;k++){
+      var r=g.rows[k];
+      if(r.owner===keepOwner && r.a===keepAddr) continue;
+      addrDeleteRow(r.owner, r.a);
+    }
+    renderAddr(); renderList();
+    toast('已把这条地址归到「'+keepOwner+'」名下');
+  }
+  function dupClean(i){
+    var g=_dupGroups[i]; if(!g) return;
+    if(!confirm('只保留第一条，删除其余 '+Math.max(0,g.rows.length-1)+' 条相同地址？\n会同时删除本机和云端。')) return;
+    var keep=g.rows[0];
+    for(var k=1;k<g.rows.length;k++) addrDeleteRow(g.rows[k].owner, g.rows[k].a);
+    renderAddr(); renderList();
+    toast('已清理重复地址，保留「'+keep.owner+'」那条');
+  }
+
+  /* 加工数组 ←→ 文本：每行「名称 金额」（金额可省略） */
+  function procTextOf(arr){
+    var out=[], i, p, nm;
+    for(i=0;i<(arr||[]).length;i++){
+      p=arr[i]; if(!p) continue;
+      nm=String(p.n||'').trim();
+      if(!nm && !(n(p.amt)>0)) continue;
+      out.push(nm + (n(p.amt)>0 ? (' ' + money(n(p.amt))) : ''));
+    }
+    return out.join('\n');
+  }
+  function procFromText(txt){
+    var lines=String(txt||'').split(/[\r\n]+/), out=[], i, s, m, nm, amt;
+    for(i=0;i<lines.length;i++){
+      s=String(lines[i]).trim(); if(!s) continue;
+      m=s.match(/^(.*?)[\s:：,，]*([0-9]+(?:\.[0-9]+)?)?$/);
+      nm=(m ? String(m[1]||'') : s).trim();
+      amt=(m && m[2] != null) ? n(m[2]) : 0;
+      if(!nm && !(amt>0)) continue;
+      out.push({ n: nm || '加工', amt: amt });
+    }
+    return out;
+  }
   function newCommon(){
     if(!GUEST_CUR){ toastErr('请先选择客户'); return; }
     GST_CF_EDIT='';
@@ -8260,6 +8860,8 @@ var Guest=(function(){
     if($('gstCfName')) $('gstCfName').value='';
     if($('gstCfDoses')) $('gstCfDoses').value=1;
     if($('gstCfItems')) $('gstCfItems').value='';
+    if($('gstCfRemark')) $('gstCfRemark').value='';
+    if($('gstCfProc')) $('gstCfProc').value='';
     var m=$('gstCfModal'); if(m) m.classList.add('on');
     setTimeout(function(){ if($('gstCfName')) $('gstCfName').focus(); },50);
   }
@@ -8270,6 +8872,8 @@ var Guest=(function(){
     if($('gstCfName')) $('gstCfName').value=c.name||'';
     if($('gstCfDoses')) $('gstCfDoses').value=n(c.doses)||1;
     if($('gstCfItems')) $('gstCfItems').value=gstItemsText(c.items);
+    if($('gstCfRemark')) $('gstCfRemark').value=String(c.remark||'');
+    if($('gstCfProc')) $('gstCfProc').value=procTextOf(c.proc);
     var m=$('gstCfModal'); if(m) m.classList.add('on');
   }
   function saveCommon(){
@@ -8280,13 +8884,16 @@ var Guest=(function(){
     var doses = _dv > 0 ? (Math.round(_dv * 100) / 100) : 1;
     var items=gstBuildItems(String($('gstCfItems').value||''), GUEST_CUR);
     if(!items.length){ toastErr('药方内容没有识别到药材，请按「药名 克数」填写'); $('gstCfItems').focus(); return; }
+    var remark=String($('gstCfRemark') ? $('gstCfRemark').value : '').trim();
+    var proc=procFromText($('gstCfProc') ? $('gstCfProc').value : '');
     var now=nowStr();
     if(GST_CF_EDIT){
       var c=gstCfFind(GST_CF_EDIT);
       if(!c){ toastErr('常用方不存在'); return; }
-      c.name=nm; c.doses=doses; c.items=items; c.updatedAt=now;
+      c.name=nm; c.doses=doses; c.items=items; c.remark=remark; c.proc=proc; c.updatedAt=now;
     }else{
-      GST_CF.unshift({id:gstCfId(), guest:GUEST_CUR, name:nm, doses:doses, items:items, createdAt:now, updatedAt:now});
+      GST_CF.unshift({id:gstCfId(), guest:GUEST_CUR, name:nm, doses:doses, items:items,
+        remark:remark, proc:proc, createdAt:now, updatedAt:now});
     }
     gstCfPersist();
     var m=$('gstCfModal'); if(m) m.classList.remove('on');
@@ -8325,7 +8932,8 @@ var Guest=(function(){
              guest:c.guest||'', dish:c.name||'', doses:n(c.doses)||1, date:date, fy:'',
              saveCommon:false, commonId:c.id||'', paid:'',
              blocks:[{ id:'B'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),
-                       title:c.name||'常用方', source:'common', fromRxNo:'', remark:'',
+                       title:c.name||'常用方', commonName:c.name||'', source:'common', fromRxNo:'', remark:String(c.remark||''),
+                       proc:JSON.parse(JSON.stringify(c.proc||[])),
                        items:JSON.parse(JSON.stringify(c.items||[])), fy:'', doses:n(c.doses)||1 }],
              createdAt:now, updatedAt:now };
     os.unshift(io);
@@ -8481,6 +9089,11 @@ var Guest=(function(){
     renderCommon:renderCommon, newCommon:newCommon, editCommon:editCommon, saveCommon:saveCommon,
     previewCommon:previewCommon, reuseCommon:reuseCommon, delCommon:delCommon,
     renderDaily:renderDaily, refreshDaily:refreshDaily,
+    setMode:setMode, foldToggle:foldToggle,
+    renderAddr:renderAddr, addrNew:addrNew, addrSave:addrSave, addrDup:addrDup,
+    addrSel:addrSel, addrSelAll:addrSelAll, addrRename:addrRename, addrPrice:addrPrice,
+    addrDel:addrDel, addrBatchPrice:addrBatchPrice, addrBatchDel:addrBatchDel,
+    dupMerge:dupMerge, dupClean:dupClean,
     renderHistory:renderHistory, setMonth:setMonth, clearMonth:clearMonth,
     exportBill:exportBill, togglePaid:togglePaid
   };
@@ -8807,7 +9420,7 @@ var StatPage=(function(){
         if(!it || it.zibei) continue;
         sub += n(it.price)*n(it.qty);
       }
-      t += sub*(n(b.doses)||1);
+      t += sub*blockMul(b);
     }
     return t;
   }
@@ -8848,6 +9461,34 @@ var StatPage=(function(){
       for(j=0;j<its.length;j++) arr.push((its[j]&&its[j].name)||'');
     }
     return arr.join(' ');
+  }
+  /* 单个小订单（药方块）的金额：药费×付数 + 快递费 + 加工 */
+  function blockAmountStat(b){
+    if(!b) return 0;
+    var its=b.items||[], sub=0, i;
+    for(i=0;i<its.length;i++){ var it=its[i]; if(!it || it.zibei) continue; sub += n(it.price)*n(it.qty); }
+    var amt=sub*blockMul(b);
+    if(String(b.ship||'')==='快递配送') amt += Math.max(0,n(b.shipFee));
+    var pr=b.proc||[];
+    for(i=0;i<pr.length;i++) amt += Math.max(0,n(pr[i]&&pr[i].amt));
+    return amt;
+  }
+  /* 药方打印订单按「小订单」逐块统计：每块用自己的日期和金额，
+     同一张订单里不同日期的小订单会落在各自日期，不再挤在订单抬头日期上 */
+  function wplanBlocks(){
+    var ords=wplanOrders(), out=[], i, j;
+    for(i=0;i<ords.length;i++){
+      var o=ords[i], bs=o.blocks||[];
+      for(j=0;j<bs.length;j++){
+        var b=bs[j]; if(!b) continue;
+        var amt=blockAmountStat(b);
+        if(!(amt>0)) continue;
+        var dt=String(b.date||o.date||'');
+        if(!dt) continue;
+        out.push({o:o,b:b,dt:dt,amt:amt});
+      }
+    }
+    return out;
   }
 
   function rangeOf(kind){
@@ -8941,13 +9582,13 @@ var StatPage=(function(){
       var o=map[key]||(map[key]={v:0,n:0,o:0,on:0});
       var x=compute(r); o.v+=x.total; o.n++;
     }
-    var ords=wplanOrders();
-    for(i=0;i<ords.length;i++){
-      var oo=ords[i], od=orderDate(oo);
-      if(!od || od<a || od>b || od>t) continue;
-      var key2=(mode==='day')?od:od.slice(0,7);
+    var blks=wplanBlocks();
+    for(i=0;i<blks.length;i++){
+      var bk=blks[i], bd=bk.dt;
+      if(!bd || bd<a || bd>b || bd>t) continue;
+      var key2=(mode==='day')?bd:bd.slice(0,7);
       var oo2=map[key2]||(map[key2]={v:0,n:0,o:0,on:0});
-      oo2.o+=orderAmount(oo); oo2.on++;
+      oo2.o+=bk.amt; oo2.on++;
     }
     var out=[];
     if(mode==='day'){
@@ -9354,11 +9995,11 @@ var StatPage=(function(){
       var c=costOf(r);
       if(c.all){ s.cost+=c.cost; s.marginRev+=a.total; s.marginCount++; }
     }
-    var ords=wplanOrders();
-    for(var j=0;j<ords.length;j++){
-      var oo=ords[j], od=orderDate(oo);
-      if(!od || od<rg.from || od>rg.to) continue;
-      s.orderTotal+=orderAmount(oo); s.orderCount++;
+    var blks=wplanBlocks();
+    for(var j=0;j<blks.length;j++){
+      var bk=blks[j];
+      if(!bk.dt || bk.dt<rg.from || bk.dt>rg.to) continue;
+      s.orderTotal+=bk.amt; s.orderCount++;
     }
     s.total=s.dailyTotal+s.orderTotal;
     return s;
@@ -9396,19 +10037,24 @@ var StatPage=(function(){
       b.no=inRange[i].no||''; b.m=inRange[i].m||'';
       detail.push(b);
     }
-    /* 药方打印订单：单独一条收入线，详情里用「订单」标记 */
-    var ords=wplanOrders();
-    for(i=0;i<ords.length;i++){
-      var o=ords[i], od=orderDate(o);
+    /* 药方打印订单：逐个小订单按各自日期计入，详情里用「订单」标记 */
+    var blks=wplanBlocks();
+    for(i=0;i<blks.length;i++){
+      var bk=blks[i], bo=bk.o, bb=bk.b, od=bk.dt;
       if(!od || od>t || od<FROM || od>TO) continue;
-      var amt=orderAmount(o);
-      s.orderTotal+=amt; s.orderCount++;
-      orderRows.push({o:o,dt:od,amt:amt});
+      s.orderTotal+=bk.amt; s.orderCount++;
+      orderRows.push({o:bo,b:bb,dt:od,amt:bk.amt});
+      /* 拆出药费 / 加工 / 快递，便于明细列展示 */
+      var bSub=0, bProc=0, bShip=0, bi, bIts=bb.items||[], bPr=bb.proc||[];
+      for(bi=0;bi<bIts.length;bi++){ var bit=bIts[bi]; if(bit && !bit.zibei) bSub+=n(bit.price)*n(bit.qty); }
+      bSub=bSub*blockMul(bb);
+      for(bi=0;bi<bPr.length;bi++) bProc+=Math.max(0,n(bPr[bi]&&bPr[bi].amt));
+      if(String(bb.ship||'')==='快递配送') bShip=Math.max(0,n(bb.shipFee));
       detail.push({
-        isOrder:true, dt:od, tm:'', name:orderName(o), no:o.no||'',
-        m:orderSearchText(o), j:orderDoses(o), per:0, drug:orderSub(o),
-        dj:0, e:0, pt:0, ex:0, kd:0, g:0, otherFee:orderFee(o),
-        total:amt, other:0, fa:orderFa(o)
+        isOrder:true, dt:od, tm:'', name:String(bb.title||orderName(bo)), no:bo.no||'',
+        m:orderSearchText({blocks:[bb]}), j:n(bb.doses)||1, per:0, drug:bSub,
+        dj:0, e:bProc, pt:0, ex:0, kd:0, g:0, otherFee:bShip,
+        total:bk.amt, other:0, fa:(String(bb.fy||'').indexOf('发')>=0 || orderFa(bo))
       });
     }
     s.total=s.dailyTotal+s.orderTotal;
@@ -9420,7 +10066,126 @@ var StatPage=(function(){
             prev:prevTotals(),detail:detail,meta:metaInfo(all,t),legacyDj:legacyDj};
   }
 
+  /* ---------- 统计页解锁 ---------- */
+  var _unlocked=false, _lockBound=false;
+  function hashPw(s){
+    var str='atian-stat:'+String(s||'');
+    var h1=0x811c9dc5>>>0, h2=0x9e3779b9>>>0, i, c;
+    for(i=0;i<str.length;i++){
+      c=str.charCodeAt(i);
+      h1=((h1*33)^c)>>>0;
+      h2=((h2*131)^(c+0x9e37))>>>0;
+    }
+    return ('00000000'+h1.toString(16)).slice(-8)+('00000000'+h2.toString(16)).slice(-8);
+  }
+  function hasPw(){ return !!(SET && SET.statPwHash); }
+  function savePw(h){
+    SET.statPwHash=h;
+    try{ RX_STORE.setItem(LS_SET, JSON.stringify(SET)); }catch(e){}
+  }
+  function lockClass(on){
+    var el=document.querySelector('.page[data-page="stat"] .stPage');
+    if(!el) return;
+    if(on) el.classList.add('locked'); else el.classList.remove('locked');
+  }
+  function clearView(){
+    var ids=['stKpis','stTrend','stHours','stMix','stDose','stTopDrugs','stDetailWrap','stNotice','stMemoList','stMemoStock'];
+    for(var i=0;i<ids.length;i++){ var el=$(ids[i]); if(el) el.innerHTML=''; }
+    var txt=['stTrendHint','stHoursHint','stMixHint','stDoseHint','stTopHint','stDetailCount','stMemoCount','stRangeLabel'];
+    for(var j=0;j<txt.length;j++){ var t=$(txt[j]); if(t) t.textContent=''; }
+  }
+  function lockErr(msg){ var el=$('stPwErr'); if(el) el.textContent=msg||''; }
+  function focusLater(id){
+    setTimeout(function(){
+      try{
+        var pg=document.querySelector('.page[data-page="stat"]');
+        if(pg && pg.classList.contains('on')){ var el=$(id); if(el) el.focus(); }
+      }catch(e){}
+    },40);
+  }
+  function showLock(){
+    lockClass(true); clearView();
+    $('stPwForm').style.display='';
+    $('stPwSetForm').style.display='none';
+    $('stPwChangeForm').style.display='none';
+    $('stPwChangeLink').style.display=hasPw()?'':'none';
+    $('stPwChangeLink').textContent='修改密码';
+    $('stLockHint').textContent='请输入密码查看';
+    lockErr('');
+    var inp=$('stPwInput'); if(inp) inp.value='';
+    focusLater('stPwInput');
+  }
+  function showSetPw(){
+    lockClass(true); clearView();
+    $('stPwForm').style.display='none';
+    $('stPwSetForm').style.display='';
+    $('stPwChangeForm').style.display='none';
+    $('stPwChangeLink').style.display='none';
+    $('stLockHint').textContent='首次使用，请先设置统计页密码';
+    lockErr('');
+    focusLater('stPwNew');
+  }
+  function showChange(){
+    lockClass(true);
+    $('stPwForm').style.display='none';
+    $('stPwSetForm').style.display='none';
+    $('stPwChangeForm').style.display='';
+    $('stLockHint').textContent='修改统计页密码';
+    $('stPwChangeLink').textContent='返回解锁';
+    lockErr('');
+    $('stPwOld').value=''; $('stPwChg1').value=''; $('stPwChg2').value='';
+    focusLater('stPwOld');
+  }
+  function unlockOk(){
+    _unlocked=true;
+    lockClass(false);
+    lockErr('');
+    render();
+  }
+  function doUnlock(){
+    if(!hasPw()){ showSetPw(); return; }
+    var v=$('stPwInput').value;
+    if(!v){ lockErr('请输入密码'); return; }
+    if(hashPw(v)!==SET.statPwHash){ lockErr('密码不对，请重试'); return; }
+    unlockOk();
+  }
+  function doSetPw(){
+    var a=$('stPwNew').value, b=$('stPwNew2').value;
+    if(String(a).length<4){ lockErr('密码至少 4 位'); return; }
+    if(a!==b){ lockErr('两次输入不一致'); return; }
+    savePw(hashPw(a));
+    try{ toast('统计页密码已设置'); }catch(e){}
+    unlockOk();
+  }
+  function doChangePw(){
+    if(hashPw($('stPwOld').value)!==SET.statPwHash){ lockErr('当前密码不对'); return; }
+    var a=$('stPwChg1').value, b=$('stPwChg2').value;
+    if(String(a).length<4){ lockErr('新密码至少 4 位'); return; }
+    if(a!==b){ lockErr('两次输入不一致'); return; }
+    savePw(hashPw(a));
+    try{ toast('密码已修改'); }catch(e){}
+    unlockOk();
+  }
+  function lock(){
+    _unlocked=false;
+    if(hasPw()) showLock(); else showSetPw();
+  }
+  function bindLock(){
+    if(_lockBound) return; _lockBound=true;
+    if($('stPwOk')) $('stPwOk').onclick=doUnlock;
+    if($('stPwInput')) $('stPwInput').onkeydown=function(e){ if(e.keyCode===13){ e.preventDefault(); doUnlock(); } };
+    if($('stPwSetOk')) $('stPwSetOk').onclick=doSetPw;
+    if($('stPwNew2')) $('stPwNew2').onkeydown=function(e){ if(e.keyCode===13){ e.preventDefault(); doSetPw(); } };
+    if($('stPwChgOk')) $('stPwChgOk').onclick=doChangePw;
+    if($('stPwChg2')) $('stPwChg2').onkeydown=function(e){ if(e.keyCode===13){ e.preventDefault(); doChangePw(); } };
+    if($('stPwChangeLink')) $('stPwChangeLink').onclick=function(){
+      if($('stPwChangeForm').style.display==='none') showChange(); else showLock();
+    };
+    if($('stLockNow')) $('stLockNow').onclick=lock;
+  }
+
   function render(){
+    if(!_unlocked) return;
     var ctx=build(); _ctx=ctx;
     var label={today:'今日',week:'本周',month:'本月',year:'本年',last12:'近12月',custom:'自定义'}[RANGE]||'今日';
     if(RANGE==='today'){
@@ -9483,6 +10248,7 @@ var StatPage=(function(){
 
   function bind(){
     if(_bound) return; _bound=true;
+    bindLock();
     var seg=$('stSeg');
     if(seg) seg.onclick=function(e){
       var t=e.target;
@@ -9501,9 +10267,11 @@ var StatPage=(function(){
     if(!$('stKpis')) return;
     if(!_bound) bind();
     if(!FROM) setRange('today', true);
+    if(!hasPw()){ showSetPw(); return; }
+    if(!_unlocked){ showLock(); return; }
     render();
   }
-  return { ensure:ensure, render:render, setRange:setRange };
+  return { ensure:ensure, render:render, setRange:setRange, lock:lock };
 })();
 
 /* ================= 重要客人（专属药价 · 改价历史 · 处方统计） =================
@@ -10579,6 +11347,29 @@ function histWhen(dt,tm){
   if(s.length===10 && s.slice(0,4)===today().slice(0,4)) s=s.slice(5);
   return '['+s+(tm?(' '+tm):'')+']';
 }
+/* 历史处方悬停提示（2026-12-23 用户要求）：
+   不再是一整行超长药名串；药味一行三味并带剂量，同时显示剂数与总金额。 */
+function histTip(r){
+  if(!r) return '';
+  var its=[];
+  try{ its=parseItems(r.m||''); }catch(e){ its=[]; }
+  var cells=[];
+  for(var i=0;i<its.length;i++){
+    var it=its[i]; if(!it||!it.name) continue;
+    var base=splitSfx(String(it.name)).nm||it.name;
+    var d=it.zibei?'自备':(it.qty?(+it.qty)+(it.unit||'g'):'');
+    cells.push(base+(d?(' '+d):''));
+  }
+  var j=Math.max(1,Math.round(n(r.j)||1));
+  var tot=0;
+  try{ var a=statAmount(r); tot=a?a.total:0; }catch(e){}
+  if(!tot && r.o!=null && r.o!=='') tot=n(r.o);
+  var head=String(r.n||'(未填姓名)')+'　'+String(r.dt||'')+(r.tm?(' '+r.tm):'');
+  var meta='共 '+cells.length+' 味　'+j+' 剂'+(tot?('　合计 ¥'+money(tot)):'');
+  var lines=[];
+  for(var k=0;k<cells.length;k+=3) lines.push(cells.slice(k,k+3).join('　　'));
+  return head+'\n'+meta+(lines.length?('\n'+lines.join('\n')):'');
+}
 function renderHistory(){
   var nm=$('hName').value.trim().toLowerCase();
   /* 按姓名查顾客时不限日期：该顾客的全部历史处方一起显示（含 23 年以前漏记的） */
@@ -10606,7 +11397,7 @@ function renderHistory(){
     for(var i=0;i<shown.length;i++){
       var r=shown[i], tm=r.tm?(' '+r.tm):'';
       var name=r.n||'(未填姓名)';
-      h+='<div class="hitem'+(r.fy?' fa':'')+'" data-k="'+esc(rxKey(r))+'" title="'+esc(name+' '+r.dt+tm+'\n'+(r.m||''))+'">'
+      h+='<div class="hitem'+(r.fy?' fa':'')+'" data-k="'+esc(rxKey(r))+'" title="'+esc(histTip(r))+'">'
         +'<span class="tx">'+esc(name)+'<span class="tm">'+esc(histWhen(r.dt,tm))+'</span></span>'
         +(r.fy?('<span class="fx">'+esc(r.fy)+'</span>'):'')
         +'</div>';
@@ -13822,10 +14613,13 @@ $('btnSave').onclick=function(){
     if(!a){ toastErr('请先填写地址'); $('fAddr').focus(); return; }
     if(!$('fName').value.trim()){ toastErr('请先填写姓名'); $('fName').focus(); return; }
     var pt=$('fAddrPt').value.trim(), ex=$('fAddrEx').value.trim();
-    addAddr($('fName').value, a, pt, ex);
+    /* 姓名带后缀（如「凌菁璐 方一」）时，地址存到真正的归属人名下，避免同一地址存多份 */
+    var owner=addrWriteOwner($('fName').value);
+    addAddr(owner, a, pt, ex);
     $('fAddr').value=''; $('fAddrPt').value=''; $('fAddrEx').value='';
     renderAddrMenu(); addrSummary();
-    toast('已保存该地址（'+a+'）');
+    toast(owner===String($('fName').value||'').trim() ? ('已保存该地址（'+a+'）')
+         : ('已保存到「'+owner+'」名下共享：'+a));
   };
   $('addrFold').onclick=function(){ addrFold(); };
   $('addrClear').onclick=function(){
@@ -13834,24 +14628,28 @@ $('btnSave').onclick=function(){
     toast('已清空地址栏');
   };
   $('addrMenu').addEventListener('input',function(e){
-    /* 改价：在清单里直接改跑腿/闪送价，input 时实时保存（mousedown 读不到已改的值） */
+    /* 改价：在清单里直接改跑腿/闪送价，input 时实时保存（mousedown 读不到已改的值）
+       ⚠ 清单里可能混有「共享地址」（属于别的客人），必须按行上的 data-owner 写回，
+       不能再用行号去索引当前姓名的列表，否则会改错人。 */
     var pi=e.target.closest('[data-pt]'), ei=e.target.closest('[data-ex]');
     if(pi||ei){
-      var idx=+(pi?pi.getAttribute('data-pt'):ei.getAttribute('data-ex'));
-      var list=addrsOf($('fName').value.trim());
-      if(!list[idx]) return;
-      addAddr($('fName').value.trim(), list[idx].a,
-        pi?pi.value:list[idx].p, ei?ei.value:list[idx].e);
+      var row=e.target.closest('.arow');
+      var own=row?row.getAttribute('data-owner'):'';
+      var ae=row?row.querySelector('.aedit'):null;
+      var addrTxt=ae?ae.value.trim():'';
+      if(!own||!addrTxt) return;
+      var cur=addrsOf(own).filter(function(x){ return x.a===addrTxt; })[0]||{};
+      addAddr(own, addrTxt, pi?pi.value:cur.p, ei?ei.value:cur.e);
       toast('已保存该地址价格');
       return;
     }
     /* 改地址文字：就地改名（不重排，避免输入时行号漂移）；失焦时再整表刷新 */
     var ed=e.target.closest('[data-edit]');
     if(ed){
-      var ei2=+ed.getAttribute('data-edit');
-      var L2=addrsOf($('fName').value.trim());
-      if(!L2[ei2]) return;
-      if(renameAddr($('fName').value.trim(), L2[ei2].a, ed.value)) toast('已保存该地址');
+      var row2=e.target.closest('.arow');
+      var own2=row2?row2.getAttribute('data-owner'):'';
+      if(!own2) return;
+      if(renameAddr(own2, ed.getAttribute('data-old')||'', ed.value)) toast('已保存该地址');
       return;
     }
   });
@@ -13863,14 +14661,16 @@ $('btnSave').onclick=function(){
     var del=e.target.closest('[data-del]');
     if(del){
       e.preventDefault();
-      var L=addrsOf($('fName').value.trim());
-      var k=+del.getAttribute('data-del');
-      if(!L[k]) return;
-      if(!confirm('删除地址「'+L[k].a+'」？\n会同时删除本机和云端数据库里的这个地址，不影响历史处方。')) return;
-      delAddr($('fName').value.trim(), L[k].a);
-      if($('fAddr').value.trim()===L[k].a) $('fAddr').value='';
+      var row=e.target.closest('.arow');
+      var own=row?row.getAttribute('data-owner'):'';
+      var ae=row?row.querySelector('.aedit'):null;
+      var addr=ae?ae.value.trim():'';
+      if(!own||!addr) return;
+      if(!confirm('删除地址「'+addr+'」？\n会同时删除本机和云端「'+own+'」名下的这条地址，不影响历史处方。')) return;
+      delAddr(own, addr);
+      if($('fAddr').value.trim()===addr) $('fAddr').value='';
       renderAddrMenu();
-      toast('已删除地址：'+L[k].a);
+      toast('已删除地址：'+addr);
       return;
     }
     var cp=e.target.closest('[data-copy]');
@@ -14251,6 +15051,35 @@ $('btnSave').onclick=function(){
   $('plPrint').onclick=printList;
   $('plShot').onclick=copyListImage;
 }
+/* 药品目录悬停提示：药名 + 四档价格 + 多规格（2026-12-23 用户要求，目录只显药名） */
+function drugTipText(d){
+  if(!d) return '';
+  var specs=dmSpecsOf(d);
+  if(!specs.length){
+    specs=[{s:0,unit:(d.u||'g'),amt:(d.c==null?'':d.c),p:(d.p==null?'':d.p),
+            wp:(d.wp==null?'':d.wp),bp:(d.bp==null?'':d.bp),sg:dmSuggestOf(d)}];
+  }
+  function mv(v){ return (v==null||v==='')?'—':String(v); }
+  function amt(u,v){
+    var s=(v==null?'':String(v)).trim();
+    if(!s) return '';
+    return /^\d+(\.\d+)?$/.test(s)?(s+u):s;
+  }
+  if(specs.length<=1){
+    var s0=specs[0]||{}, u0=s0.unit||'g', a0=amt(u0,s0.amt);
+    return d.n+'　单位 '+u0+(a0?('　常用量 '+a0):'')
+      +'\n零售价 '+mv(s0.p)+' 元/'+u0
+      +'\n批发价 '+mv(s0.wp)+' 元/kg　进货价 '+mv(s0.bp)+' 元/kg'
+      +'\n建议价 '+mv(s0.sg)+' 元/kg';
+  }
+  var lines=[d.n+'　共 '+specs.length+' 个规格'];
+  for(var i=0;i<specs.length;i++){
+    var s=specs[i]||{}, u=s.unit||'g', a=amt(u,s.amt);
+    lines.push('【'+u+'】零售 '+mv(s.p)+'/'+u+'　批发 '+mv(s.wp)+'/kg　进货 '+mv(s.bp)+'/kg　建议 '+mv(s.sg)+'/kg'
+      +(a?('　常用 '+a):''));
+  }
+  return lines.join('\n');
+}
 /* 右侧目录渲染 */
 function renderDrugList(){
   var f=$('dSearch').value.trim();
@@ -14274,7 +15103,7 @@ function renderDrugList(){
     var ini=String(d.py||'').charAt(0).toUpperCase();
     if(!/^[A-Z]$/.test(ini)) ini='#';
     if(ini!==lastInit){
-      h+='<tr class="dgroup"><td colspan="6"><span>'+ini+'</span></td></tr>';
+      h+='<tr class="dgroup"><td colspan="1"><span>'+ini+'</span></td></tr>';
       lastInit=ini;
     }
     /* 关键词高亮（仅高亮药名中的匹配片段） */
@@ -14284,33 +15113,12 @@ function renderDrugList(){
         nm=esc(String(d.n).slice(0,pos))+'<b>'+esc(String(d.n).slice(pos,pos+fl.length))+'</b>'+esc(String(d.n).slice(pos+fl.length));
       }
     }
-    /* 四档价格与「药物管理」模块同源，并且**按规格逐条列出**：
-       dmSpecsOf(d) = 主规格（d.p/wp/bp + dmSuggestOf）+ d.un 里的每个子规格
-       （各自带 单位 / 零售价 / 批发价 / 进货价 / 建议价），与药物管理表一致。 */
-    var specs=dmSpecsOf(d);
-    if(!specs.length) specs=[{s:0,unit:(d.u||'g'),amt:(d.c==null?'':d.c),p:(d.p==null?'':d.p),
-                              wp:(d.wp==null?'':d.wp),bp:(d.bp==null?'':d.bp),sg:dmSuggestOf(d)}];
-    for(var si=0;si<specs.length;si++){
-      var sp=specs[si];
-      var unit=sp.unit||'g';
-      var pv=(sp.p==null?'':sp.p), wpv=(sp.wp==null?'':sp.wp), bpv=(sp.bp==null?'':sp.bp);
-      var sg=(sp.sg==null?'':sp.sg);
-      var low=(wpv!=='' && sg!=='' && isFinite(parseFloat(wpv)) && isFinite(parseFloat(sg)) &&
-               parseFloat(wpv)<parseFloat(sg)-1e-9);
-      var tt=d.n+'　单位 '+unit+'　零售价 '+(pv||'—')+' 元/'+unit+
-             '　批发价 '+(wpv||'—')+' 元/kg　进货价 '+(bpv||'—')+' 元/kg　建议价 '+(sg||'—')+' 元/kg'+
-             '　常用量 '+(sp.amt==null||sp.amt===''?'—':sp.amt)+
-             (specs.length>1?'（多规格 '+(si+1)+'/'+specs.length+'）':'');
-      h+='<tr data-i="'+out[r].i+'" data-s="'+sp.s+'" title="'+esc(tt)+'">'
-        +'<td class="nw">'+nm+'</td>'
-        +'<td class="un">'+esc(unit)+'</td>'
-        +'<td class="num bold">'+esc(pv)+'</td>'
-        +'<td class="num bold'+(low?' low':'')+'">'+esc(wpv)+'</td>'
-        +'<td class="num">'+esc(bpv)+'</td>'
-        +'<td class="num">'+esc(sg)+'</td></tr>';
-    }
+    /* 目录只显示药名（2026-12-23 用户要求）；四档价格与多规格全部收进悬停提示，
+       数据仍与「药物管理」同源（dmSpecsOf：主规格 + d.un 子规格）。 */
+    h+='<tr data-i="'+out[r].i+'" data-s="0" title="'+esc(drugTipText(d))+'">'
+      +'<td class="nw">'+nm+'</td></tr>';
   }
-  $('dBody').innerHTML=h||'<tr><td colspan="6" style="padding:0;border:none">'+rxEmptyHTML(
+  $('dBody').innerHTML=h||'<tr><td colspan="1" style="padding:0;border:none">'+rxEmptyHTML(
         '没有匹配的药物','换个药名试试，或到「药物管理」里添加')+'</td></tr>';
   $('dStat').textContent='中药 '+all+' 味'+(fl?('　匹配 '+out.length):'')+(out.length>=300?'（前300条）':'')+(skipped?('　已隐藏 '+skipped+' 条名称含剂量的无效条目'):'');
 }
@@ -14586,6 +15394,7 @@ function navGo(key, pushHash){
      在别的页改过价 / 进过货后切回来立刻是最新值。 */
   if(key==='daily'){ try{ renderDrugList(); }catch(e){ console.warn('目录刷新失败:', e); } }
   if(key==='stat'){ try{ StatPage.ensure(); }catch(e){ console.warn('StatPage', e); } }
+  else { try{ StatPage.lock(); }catch(e){} }
   if(pushHash!==false){
     var hs='#'+key;
     if(location.hash!==hs){ try{ location.hash=hs; }catch(e){} }
@@ -14649,6 +15458,12 @@ var WPlan = (function(){
   var _planKey = '';          /* 当前展开的计划汇总 */
   var _payBlob = null;        /* 批量结款图片 blob */
   var _imgName = '';          /* 下载图片的文件名 */
+  var _payView = 'img';       /* 导图弹窗视图：img=图片，list=清单表格 */
+  var _payShowAmt = true;     /* 清单是否显示金额（单价/金额列、合计）；不勾选则打印也不带金额 */
+  var _payOrder = null;       /* 当前导图/清单对应的订单 */
+  var _payBlocks = null;      /* 指定小订单（单方导出时），null=整单 */
+  var _payImgData = '';       /* 已生成的表格图片 dataURL */
+  var _payListBlob = null;    /* 清单表格图片 blob（复制/下载用） */
   var _ac = null;             /* 药名内联检索：{ bid, i, el, list:[], idx } */
   var _acSilent = false;      /* 选药后聚焦回填时，抑制下一次聚焦自动弹层 */
   /* ---- 医生注册表：只收录在打印页输入/选过的医生，无预置 ----
@@ -14889,7 +15704,7 @@ var WPlan = (function(){
     return s;
   }
   function blockTotal(b){
-    return blockSub(b) * (n(b.doses) || 1) + blockShipFee(b) + blockProcTotal(b);
+    return blockSub(b) * blockMul(b) + blockShipFee(b) + blockProcTotal(b);
   }
   /* 订单总付数：各药方付数之和（订单级付数输入已移除） */
   function orderDosesOf(o){
@@ -14912,7 +15727,7 @@ var WPlan = (function(){
       var it = b.items[i]; if(!it || it.zibei) continue;
       var du = String(it.du || it.unit || 'g').toLowerCase();
       if(du !== 'g' && du !== 'kg') continue;
-      g += n(it.qty) * unitCoef('g', du) * (n(b.doses) || 1);
+      g += n(it.qty) * unitCoef('g', du) * blockMul(b);
     }
     return g;
   }
@@ -14920,6 +15735,8 @@ var WPlan = (function(){
   function uCoef(a,b){ return unitCoef(String(a||'g').toLowerCase(), String(b||'g').toLowerCase()); }
   /* 显示数量：以 du 为基准存储，按显示单位 it.unit 换算 */
   function dispQty(it){ var du = it.du || it.unit || 'g'; return n(it.qty) * uCoef(it.unit || du, du); }
+  /* 数量文本：最多 3 位小数，避免 0.30000000000000004 这类浮点尾巴 */
+  function qtyText(x){ return String(Math.round(n(x) * 1000) / 1000); }
   /* 汇总重量的显示单位：整张表都是 kg → 用 kg，否则用 g */
   function blockWeightInfo(b){
     var g = blockWeight(b), has = false, allKg = true, i, u;
@@ -14934,10 +15751,12 @@ var WPlan = (function(){
     return { g:g, u:useKg?'kg':'g', v:v, useKg:useKg };
   }
   function blockSubHtml(b){
-    var d = n(b.doses) || 1;
+    var d = n(b.doses) || 1, mul = blockMul(b);
     var wi = blockWeightInfo(b);
-    var base = blockSub(b) * d, fee = blockShipFee(b), proc = blockProcTotal(b);
-    var h = '单付 <b>¥' + money(blockSub(b)) + '</b> × ' + d + '付 = <b>¥' + money(base) + '</b>';
+    var base = blockSub(b) * mul, fee = blockShipFee(b), proc = blockProcTotal(b);
+    var h = (b && b.qtyAbs)
+      ? ('共 <b>¥' + money(base) + '</b>（' + d + '付）')
+      : ('单付 <b>¥' + money(blockSub(b)) + '</b> × ' + d + '付 = <b>¥' + money(base) + '</b>');
     if(fee > 0) h += ' ＋ 快递 <b>¥' + money(fee) + '</b>';
     if(proc > 0) h += ' ＋ 加工 <b>¥' + money(proc) + '</b>';
     if(fee > 0 || proc > 0) h += ' = <b>¥' + money(base + fee + proc) + '</b>';
@@ -15219,6 +16038,14 @@ var WPlan = (function(){
     if(!b.items.length){ rows = rowHTML(b.id, 0, BLANK_ITEM()); }
     else { for(var i=0;i<b.items.length;i++) rows += rowHTML(b.id, i, b.items[i]); }
     var bd = String(b.date || '');
+    /* 小数付（qtyAbs）表内数量已是最终量，不再多一列；普通药方固定显示「单付数量 + N付总量」 */
+    var dNow = n(b.doses) || 1, showTot = !b.qtyAbs;
+    var cols = '<colgroup><col class="c-plus"><col style="width:' + (showTot ? '24%' : '29%') + '"><col style="width:120px">'
+      + (showTot ? '<col style="width:120px">' : '')
+      + '<col style="width:82px"><col style="width:100px"><col style="width:104px"><col><col class="c-act"></colgroup>';
+    var heads = '<tr><th></th><th>药名 / 耗材名</th><th style="text-align:center">' + (showTot ? '单付数量' : '数量') + '</th>'
+      + (showTot ? '<th style="text-align:center" id="wpTotHd-' + b.id + '">' + dNow + '付总量</th>' : '')
+      + '<th style="text-align:center">单位</th><th style="text-align:center">单价</th><th style="text-align:right">金额</th><th>备注</th><th></th></tr>';
     return '<div class="wp-block' + (_fold[b.id] ? ' folded' : '') + '" id="wpBlock-' + b.id + '">'
       + '<div class="wp-block-head">'
       + '<button class="wp-fold" type="button" title="折叠 / 展开该小订单" onclick="WPlan.toggleFold(\'' + b.id + '\')"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 4.2 L6 8 L9.8 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>'
@@ -15242,7 +16069,7 @@ var WPlan = (function(){
       + '<button class="btn sm' + (String(b.remark || '').trim() ? ' wp-note-btn' : '') + '" type="button" title="' + esc(String(b.remark || '')) + '" onclick="WPlan.openBlockRemark(\'' + b.id + '\')">' + (String(b.remark || '').trim() ? '查看备注' : '添加备注') + '</button>'
       + '<button class="btn sm' + (blockProcTotal(b) > 0 ? ' wp-note-btn' : '') + '" type="button" title="加工费计入该药方" onclick="WPlan.openBlockProc(\'' + b.id + '\')">' + (blockProcTotal(b) > 0 ? '查看加工' : '添加加工') + '</button>'
       + '</div>'
-      + '<div class="wp-tbl-wrap"><table class="wp-tbl"><colgroup><col class="c-plus"><col style="width:29%"><col style="width:172px"><col style="width:104px"><col style="width:104px"><col><col class="c-act"></colgroup><thead><tr><th></th><th>药名 / 耗材名</th><th>克数 / 数量 · 单位</th><th style="text-align:center">单价</th><th style="text-align:right">金额</th><th>备注</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+      + '<div class="wp-tbl-wrap"><table class="wp-tbl">' + cols + '<thead>' + heads + '</thead><tbody>' + rows + '</tbody></table></div>'
       + '</div>'
       + '</div>';
   }
@@ -15282,10 +16109,16 @@ var WPlan = (function(){
         + '</span>';
     }
     var wrapCls = 'wp-nm-wrap' + (it.sfx ? ' has-sfx' : '') + (hasStd ? ' has-std' : '') + (hasName ? '' : ' no-detail');
+    /* N付总量 = 单付数量 × 付数（小数付已是最终量，列已隐藏） */
+    var blk = blockById(bid);
+    var showTot = !(blk && blk.qtyAbs);
+    var totTd = showTot ? ('<td class="wp-total" id="wpTot-' + bid + '-' + i + '">' + qtyText(dispQty(it) * blockMul(blk)) + '</td>') : '';
     return '<tr>'
       + '<td class="wp-plus-td"><button class="wp-plus" type="button" title="在下方新增一行" onmousedown="return false" onclick="WPlan.addBlankRow(\'' + bid + '\',' + i + ')"><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><line x1="6" y1="1.5" x2="6" y2="10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="1.5" y1="6" x2="10.5" y2="6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></td>'
       + '<td><div class="' + wrapCls + '"><input class="wp-nm" value="' + esc(it.disp || it.name || '') + '" placeholder="药名 / 耗材 / 拼音" autocomplete="off" onfocus="WPlan.nameFocus(\'' + bid + '\',' + i + ',this)" onclick="WPlan.nameFocus(\'' + bid + '\',' + i + ',this)" oninput="WPlan.nameInput(\'' + bid + '\',' + i + ',this)" onkeydown="WPlan.nameKey(event,\'' + bid + '\',' + i + ')" onkeyup="WPlan.nameCursor(event,\'' + bid + '\',' + i + ',this)" onselect="WPlan.nameFocus(\'' + bid + '\',' + i + ',this)" onblur="WPlan.nameBlur()">' + tags + (hasName ? '<button class="wp-nm-detail" type="button" title="查看药物详情" onmousedown="event.preventDefault()" onclick="WPlan.openDrugPeek(\'' + bid + '\',' + i + ')"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="6.3" y="6.5" width="3.4" height="6.2" rx="1.7" fill="currentColor"/><circle cx="8" cy="4.2" r="1.7" fill="currentColor"/></svg></button>' : '') + '</div></td>'
-      + '<td><div class="wp-qty-cell"><input class="num wp-qty" type="number" min="0" step="0.1" value="' + dispQty(it) + '" oninput="WPlan.setQty(\'' + bid + '\',' + i + ',this.value)">' + unitCell + '</div></td>'
+      + '<td><input class="num wp-qty" type="number" min="0" step="0.1" value="' + dispQty(it) + '" oninput="WPlan.setQty(\'' + bid + '\',' + i + ',this.value)"></td>'
+      + totTd
+      + '<td style="text-align:center">' + unitCell + '</td>'
       + '<td style="text-align:center"><input class="num wp-price" type="number" min="0" step="0.001" value="' + (it.price == null ? '' : n(it.price)) + '" oninput="WPlan.setPrice(\'' + bid + '\',' + i + ',this.value)" onmouseenter="WPlan.priceHover(\'' + bid + '\',' + i + ',this)" onmouseleave="WPlan.priceLeave()"></td>'
       + '<td class="wp-amt" id="wpAmt-' + bid + '-' + i + '">' + money(amt) + '</td>'
       + '<td class="wp-rm-td"><input class="wp-rm-in" placeholder="备注（选填）" value="' + esc(it.rm || '') + '" oninput="WPlan.setItemRemark(\'' + bid + '\',' + i + ',this.value)"></td>'
@@ -15298,7 +16131,8 @@ var WPlan = (function(){
     for(var i=0;i<bs.length;i++){
       var b = bs[i], s = blockTotal(b); total += s;
       var d = n(b.doses) || 1;
-      lines += '<div class="wp-line"><span>' + esc(b.title || ('药方' + (i+1))) + '（' + d + '付）</span><b>¥' + money(s) + '</b></div>';
+      var dt = blockDate(o, b);
+      lines += '<div class="wp-line"><span>' + (dt ? ('<span class="wp-line-date">' + esc(dt) + '</span>') : '') + esc(b.title || ('药方' + (i+1))) + '（' + d + '付）</span><b>¥' + money(s) + '</b></div>';
     }
     if(!bs.length) lines = '<div class="wp-line"><span>合计</span><b>¥0.00</b></div>';
     var fyTag = o.fy ? '（已发药）' : '';
@@ -15331,6 +16165,8 @@ var WPlan = (function(){
     var b = blockById(bid); if(!b || !b.items[i]) return;
     var el = document.getElementById('wpAmt-' + bid + '-' + i);
     if(el) el.textContent = money(amountOf(b.items[i]));
+    var td = document.getElementById('wpTot-' + bid + '-' + i);
+    if(td) td.textContent = qtyText(dispQty(b.items[i]) * blockMul(b));
   }
 
   /* ---- 操作 ---- */
@@ -15410,15 +16246,35 @@ var WPlan = (function(){
       if(!b.saveCommon) continue;
       if(!(b.items || []).length){ toastErr('「' + (b.title || ('药方' + (i+1))) + '」为空，未保存'); continue; }
       var id = b.commonId || ('CF' + Date.now().toString(36) + Math.random().toString(36).slice(2,5));
+      /* 常用方按「单付」存：小数付（0.6 付）折算过的数量先还原成单付量，
+         这样以后按其它付数复用时才能正确缩放，不会越复越小 */
+      var recDoses = n(b.doses) || 1;
+      var recItems = JSON.parse(JSON.stringify(b.items || []));
+      if(b.qtyAbs && recDoses > 0){
+        for(var q=0;q<recItems.length;q++){
+          var rq = recItems[q]; if(!rq || rq.zibei) continue;
+          rq.qty = Math.round(n(rq.qty) / recDoses * 1000) / 1000;
+        }
+        recDoses = 1;
+      }
       var rec = {
-        id: id, guest: String(o.guest || '').trim(), name: String(b.title || o.dish || '未命名药方').trim(),
-        doses: n(b.doses) || 1, items: JSON.parse(JSON.stringify(b.items || [])),
+        id: id, guest: String(o.guest || '').trim(),
+        /* 常用方名以「常用方里编辑过的」为准：复用时记下的 commonName 优先，
+           小订单里改药方名不会回写、不会覆盖常用方名 */
+        name: String((b.commonId && b.commonName) ? b.commonName : (b.title || o.dish || '未命名药方')).trim(),
+        doses: recDoses, items: recItems,
+        /* 备注 / 加工一并存进常用方，下次复用连备注和加工一起带回来 */
+        remark: String(b.remark || '').trim(),
+        proc: JSON.parse(JSON.stringify(b.proc || [])),
         updatedAt: nowStr()
       };
       var found = null;
       for(var k=0;k<GST_CF.length;k++){ if(GST_CF[k] && GST_CF[k].id === id){ found = GST_CF[k]; break; } }
       if(found){
-        found.guest = rec.guest; found.name = rec.name; found.doses = rec.doses; found.items = rec.items; found.updatedAt = rec.updatedAt;
+        /* 药方名以「常用方里编辑过的」为准：小订单改药方名不回写、不覆盖常用方名 */
+        found.guest = rec.guest; found.doses = rec.doses; found.items = rec.items;
+        found.remark = rec.remark; found.proc = rec.proc; found.updatedAt = rec.updatedAt;
+        rec.name = found.name || rec.name;
       }else{
         rec.createdAt = nowStr();
         GST_CF.unshift(rec);
@@ -15563,8 +16419,11 @@ var WPlan = (function(){
     if(!list.length){ toastErr('请先勾选要结款的单据'); return; }
     _payBlob = null;
     _imgName = '';
+    _payOrder = null; _payBlocks = null; _payImgData = ''; _payView = 'img'; _payListBlob = null;
+    var tb = document.getElementById('wpPayTabs'); if(tb) tb.style.display = 'none';
+    var tt = document.getElementById('wpPayTitle'); if(tt) tt.textContent = '批量结款 · 结款明细';
     var body = document.getElementById('wpPayBody');
-    if(body) body.innerHTML = '<div class="wp-empty">正在生成结款图片…</div>';
+    if(body){ body.classList.remove('is-list'); body.innerHTML = '<div class="wp-empty">正在生成结款图片…</div>'; }
     openModal('wpPayModal');
     genPayImage(list, function(err, data, blob){
       if(err){ if(body) body.innerHTML = '<div class="wp-empty">生成失败：' + esc(err.message) + '</div>'; return; }
@@ -15572,21 +16431,35 @@ var WPlan = (function(){
       if(body) body.innerHTML = '<img src="' + data + '" alt="结款明细">';
     });
   }
+  /* 复制 / 下载：清单视图用清单表格图片，导图视图用原表格图片 */
+  function payBlobNow(){ return (_payView === 'list') ? _payListBlob : _payBlob; }
   function copyPay(){
-    if(!_payBlob){ toastErr('结款图片还在生成，请稍候'); return; }
+    var blob = payBlobNow();
+    if(!blob){
+      if(_payView === 'list'){ toastErr('清单图片正在生成，请稍候'); buildPayListImage(); }
+      else { toastErr('结款图片还在生成，请稍候'); }
+      return;
+    }
     if(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem){
-      navigator.clipboard.write([new ClipboardItem({'image/png': _payBlob})])
-        .then(function(){ toast('结款图片已复制，可直接粘贴发给客户'); })
+      navigator.clipboard.write([new ClipboardItem({'image/png': blob})])
+        .then(function(){ toast(_payView === 'list' ? '清单图片已复制' : '结款图片已复制，可直接粘贴发给客户'); })
         .catch(function(){ downloadPay(); });
     }else{
       downloadPay();
     }
   }
   function downloadPay(){
-    if(!_payBlob){ toastErr('结款图片还在生成，请稍候'); return; }
+    var blob = payBlobNow();
+    if(!blob){
+      if(_payView === 'list'){ toastErr('清单图片正在生成，请稍候'); buildPayListImage(); }
+      else { toastErr('结款图片还在生成，请稍候'); }
+      return;
+    }
+    var name = _imgName || ('结款明细_' + nowStr().slice(0,10).replace(/-/g, '') + '.png');
+    if(_payView === 'list') name = name.replace(/\.png$/i, '') + '_清单.png';
     var a = document.createElement('a');
-    a.href = URL.createObjectURL(_payBlob);
-    a.download = _imgName || ('结款明细_' + nowStr().slice(0,10).replace(/-/g, '') + '.png');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
     toast('已下载图片');
@@ -15620,7 +16493,7 @@ var WPlan = (function(){
     for(i=0;i<shown.length;i++){
       var b = shown[i], d = n(b.doses) || 1;
       var sFee = blockShipFee(b), pFee = blockProcTotal(b);
-      var amt = blockSub(b) * d + sFee + pFee;
+      var amt = blockSub(b) * blockMul(b) + sFee + pFee;
       total += amt;
       var rs = '';
       if(!(b.items || []).length) rs = '<tr><td colspan="6" style="color:#999">（药方为空）</td></tr>';
@@ -15729,13 +16602,198 @@ var WPlan = (function(){
     if(!(o.blocks || []).length){ toastErr('本单还没有药方'); return; }
     _payBlob = null;
     _imgName = safeFile((dishOf(o) || '订单') + '_' + ((blocks && blocks.length === 1) ? (blocks[0].title || '单方') : '整单') + '.png');
+    _payOrder = o; _payBlocks = blocks || null; _payImgData = ''; _payView = 'img'; _payListBlob = null;
+    _payShowAmt = true;
+    var ck = document.getElementById('wpPayShowAmt'); if(ck) ck.checked = true;
+    var tt = document.getElementById('wpPayTitle'); if(tt) tt.textContent = '订单明细';
+    var tb = document.getElementById('wpPayTabs'); if(tb) tb.style.display = '';
+    updatePayTabs();
     var body = document.getElementById('wpPayBody');
-    if(body) body.innerHTML = '<div class="wp-empty">正在生成表格图片…</div>';
+    if(body){ body.classList.remove('is-list'); body.innerHTML = '<div class="wp-empty">正在生成表格图片…</div>'; }
     openModal('wpPayModal');
     genOrderImage(o, blocks || null, function(err, data, blob){
       if(err){ if(body) body.innerHTML = '<div class="wp-empty">生成失败：' + esc(err.message) + '</div>'; return; }
       _payBlob = blob || null;
-      if(body) body.innerHTML = '<img src="' + data + '" alt="订单明细">';
+      _payImgData = data || '';
+      if(_payView === 'img') renderPayBody();
+    });
+  }
+  /* ---- 导图弹窗：切换「导图 / 清单表格」，清单可直接打印（与日常打印清单同一条助手链路） ---- */
+  function updatePayTabs(){
+    var a = document.getElementById('wpPayTabImg'), b = document.getElementById('wpPayTabList');
+    var pr = document.getElementById('wpPayPrintBtn'), aw = document.getElementById('wpPayAmtWrap');
+    var isList = (_payView === 'list');
+    if(a) a.className = isList ? '' : 'on';
+    if(b) b.className = isList ? 'on' : '';
+    if(pr) pr.style.display = isList ? '' : 'none';
+    if(aw) aw.style.display = isList ? '' : 'none';
+  }
+  function payShowAmt(on){
+    _payShowAmt = !!on;
+    if(_payView === 'list') renderPayBody();
+  }
+  function payView(v){
+    _payView = (v === 'list') ? 'list' : 'img';
+    updatePayTabs();
+    renderPayBody();
+  }
+  function renderPayBody(){
+    var body = document.getElementById('wpPayBody'); if(!body) return;
+    if(_payView === 'list'){
+      body.classList.add('is-list');
+      body.innerHTML = payListHTML();
+      _payListBlob = null;
+      buildPayListImage();          /* 生成清单图片，供复制/下载使用 */
+    }else{
+      body.classList.remove('is-list');
+      body.innerHTML = _payImgData ? ('<img src="' + _payImgData + '" alt="订单明细">')
+                                   : '<div class="wp-empty">正在生成表格图片…</div>';
+    }
+  }
+  /* 把清单表格渲成 PNG（复制/下载用）：先量高度，再走 SVG foreignObject → canvas */
+  /* 把清单表格渲成 PNG（复制/下载用）：按 A5（148×210mm @150dpi ≈ 874×1240px）出图，
+     不再 2 倍放大；内容比一页高时按实际高度延长 */
+  function buildPayListImage(){
+    if(!_payOrder) return;
+    try{
+      var W = 874, A5H = Math.round(W * 210 / 148);
+      var css = payListCSS() + '*{box-sizing:border-box}'
+        + 'body,.wp-pay-list{font-family:"PingFang SC","Microsoft YaHei",Arial,sans-serif}';
+      var holder = document.createElement('div');
+      holder.style.cssText = 'position:fixed;left:-99999px;top:0;width:' + W + 'px;background:#fff;padding:12px;box-sizing:border-box;';
+      holder.innerHTML = '<style>' + css + '</style>' + payListHTML();
+      document.body.appendChild(holder);
+      var H = Math.max(A5H, Math.ceil(holder.scrollHeight));
+      var inner = '<div xmlns="http://www.w3.org/1999/xhtml" style="width:' + W + 'px;background:#fff;padding:12px">'
+        + '<style>' + css + '</style>' + payListHTML() + '</div>';
+      document.body.removeChild(holder);
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '">'
+        + '<foreignObject x="0" y="0" width="100%" height="100%">' + inner + '</foreignObject></svg>';
+      var img = new Image();
+      img.onload = function(){
+        try{
+          var cv = document.createElement('canvas');
+          cv.width = W; cv.height = H;      /* 1:1，A5 尺寸，不再放大 */
+          var g = cv.getContext('2d');
+          g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+          g.drawImage(img, 0, 0, cv.width, cv.height);
+          cv.toBlob(function(blob){ if(blob) _payListBlob = blob; }, 'image/png');
+        }catch(e){}
+      };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }catch(e){}
+  }
+  /* 清单表格：单付数量、N付总量、单位、备注；勾选「显示金额」才带单价/金额/合计。
+     合计放进表格 tfoot，打印时也在表格内。每张药方一段。 */
+  function payListHTML(){
+    var o = _payOrder; if(!o) return '<div class="wp-empty">没有可预览的药方</div>';
+    var bs = (_payBlocks && _payBlocks.length) ? _payBlocks : (o.blocks || []), k, j;
+    var showAmt = _payShowAmt !== false;
+    var nCol = showAmt ? 8 : 6;
+    var h = '<div class="wp-pay-list"><div class="wp-pay-list-h">' + esc(dishOf(o))
+      + (o.guest ? (' · ' + esc(o.guest)) : '') + (o.date ? (' · ' + esc(o.date)) : '') + '</div>';
+    for(k=0;k<bs.length;k++){
+      var b = bs[k], d = n(b.doses) || 1, mul = blockMul(b), rows = '', sn = 0;
+      for(j=0;j<(b.items || []).length;j++){
+        var it = b.items[j]; if(!it) continue;
+        sn++;
+        var unit = it.zibei ? '' : String(it.unit || it.du || 'g');
+        var totQ = it.zibei ? 0 : dispQty(it) * mul;
+        var perQ = it.zibei ? 0 : (d > 0 ? totQ / d : totQ);
+        var amt = it.zibei ? 0 : (it.price == null ? 0 : n(it.price) * totQ);
+        rows += '<tr><td class="c">' + sn + '</td><td class="nm">' + esc(it.disp || it.name || '') + (it.sfx ? '<span style="color:#888">' + esc(it.sfx) + '</span>' : '') + '</td>'
+          + '<td class="c">' + (it.zibei ? '自备' : qtyText(perQ)) + '</td>'
+          + '<td class="c">' + (it.zibei ? '—' : qtyText(totQ)) + '</td>'
+          + '<td class="c">' + esc(unit) + '</td>'
+          + (showAmt ? ('<td class="c">' + (it.zibei || it.price == null ? '' : money(n(it.price))) + '</td>'
+                     + '<td class="c">' + (it.zibei ? '' : money(amt)) + '</td>') : '')
+          + '<td>' + esc(it.rm || '') + '</td></tr>';
+      }
+      if(!rows) rows = '<tr><td colspan="' + nCol + '" class="c" style="color:#999">（药方为空）</td></tr>';
+      /* 总重量行：单付总重量 + N付总重量（与上方两列数量对应） */
+      var wi = blockWeightInfo(b);
+      if(wi.g > 0){
+        var perG = d > 0 ? (wi.g / d) : wi.g;
+        var perW = wi.useKg ? (Math.round(perG / 1000 * 1000) / 1000) : (Math.round(perG * 10) / 10);
+        rows += '<tr class="wp-pay-wt"><td class="c"></td><td class="nm">总重量</td>'
+          + '<td class="c">' + perW + '</td><td class="c">' + wi.v + '</td><td class="c">' + wi.u + '</td>'
+          + (showAmt ? '<td></td><td></td>' : '')
+          + '<td></td></tr>';
+      }
+      if(showAmt){
+        var sFee = blockShipFee(b);
+        if(sFee > 0) rows += '<tr><td class="c"></td><td class="nm">快递费</td><td class="c">1</td><td class="c">1</td><td class="c">—</td>'
+          + '<td class="c">' + money(sFee) + '</td><td class="c">' + money(sFee) + '</td><td></td></tr>';
+      }
+      /* 加工行：隐藏金额时仍保留加工方式与数量（只是不带单价/金额） */
+      var pcs = (b.proc || []);
+      for(j=0;j<pcs.length;j++){
+        var pc = pcs[j], pa = Math.max(0, n(pc && pc.amt)), pn = String((pc && pc.n) || '').trim();
+        if(!pn && pa <= 0) continue;
+        rows += '<tr><td class="c"></td><td class="nm">' + esc(pn || '加工') + '</td><td class="c">' + (pc && pc.qty != null ? esc(String(n(pc.qty))) : '1') + '</td><td class="c">—</td><td class="c">—</td>'
+          + (showAmt ? ('<td class="c">' + money(pc && pc.price != null ? n(pc.price) : pa) + '</td><td class="c">' + money(pa) + '</td>') : '')
+          + '<td></td></tr>';
+      }
+      var cols = showAmt
+        ? '<th style="width:8%">序号</th><th style="width:20%">药名 / 耗材名</th><th style="width:11%">单付数量</th><th style="width:13%">' + d + '付总量</th><th style="width:7%">单位</th><th style="width:11%">单价</th><th style="width:15%">金额</th><th style="width:15%">备注</th>'
+        : '<th style="width:8%">序号</th><th style="width:20%">药名 / 耗材名</th><th style="width:15%">单付数量</th><th style="width:17%">' + d + '付总量</th><th style="width:8%">单位</th><th style="width:32%">备注</th>';
+      /* 合计行：前 6 列合并（序号→单价），金额落在「金额」列（第 7 列），备注列留空 —— 与表体列严格对齐 */
+      var foot = showAmt
+        ? ('<tfoot><tr><td colspan="6" style="text-align:right">合计</td><td class="c">¥' + money(blockTotal(b)) + '</td><td></td></tr></tfoot>')
+        : '';
+      h += '<div class="wp-pay-bk"><div class="wp-pay-bkh"><b>' + esc(b.title || ('药方' + (k+1))) + '</b>'
+        + '<span>日期 ' + esc(blockDate(o, b) || '—') + '</span>'
+        + '<span>付数 ' + d + '</span>'
+        + (b.ship ? ('<span>配送 ' + esc(b.ship) + '</span>') : '')
+        + (showAmt ? ('<span class="amt">¥' + money(blockTotal(b)) + '</span>') : '')
+        + '</div>'
+        + '<table class="lstbl"><thead><tr>' + cols + '</tr></thead><tbody>' + rows + '</tbody>' + foot + '</table>'
+        + (String(b.remark || '').trim() ? ('<div class="wp-pay-bkn">备注：' + esc(String(b.remark).trim()) + '</div>') : '')
+        + '</div>';
+    }
+    h += '</div>';
+    return h;
+  }
+  /* 清单打印样式（打印助手 / 浏览器打印共用）：A5 148×210，左右各 8mm；
+     字号比屏幕 +2px（12.5px），药名列占 20%，数字列全部 nowrap */
+  function payListCSS(){
+    return listCSS()
+      + '.wp-pay-list{font-size:12.5px;color:#000;width:100%}'
+      + '.wp-pay-list *{box-sizing:border-box}'
+      + '.wp-pay-list-h{font-size:15px;font-weight:700;text-align:center;margin:0 0 6px}'
+      + '.wp-pay-bk{margin-bottom:8px;break-inside:auto}'
+      + '.wp-pay-bkh{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12.5px;margin:4px 0 3px}'
+      + '.wp-pay-bkh b{font-size:13.5px}.wp-pay-bkh .amt{margin-left:auto;font-weight:700}'
+      + '.wp-pay-bkn{font-size:12.5px;margin-top:3px;word-break:break-all}'
+      + '.lstbl tr.wp-pay-wt td{background:#eee;font-weight:700}'
+      + '.wp-pay-list .lstbl,.lstbl{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12.5px;border:1px solid #666}'
+      + '.lstbl th,.lstbl td{border:1px solid #666;padding:2px 3px;line-height:1.3}'
+      + '.lstbl th{background:#eee;font-weight:700;text-align:center;white-space:nowrap}'
+      + '.lstbl td.c{text-align:center;white-space:nowrap}.lstbl td.r{text-align:right;white-space:nowrap}.lstbl td.nm{font-weight:700;word-break:break-all}'
+      + '.lstbl tfoot td{background:#eee;font-weight:700;white-space:nowrap}'
+      + '@page{size:148mm 210mm;margin:8mm}';
+  }
+  /* 打印清单：优先打印助手（不弹浏览器窗口），没连上再退浏览器打印 */
+  function printPayList(){
+    if(!_payOrder){ toastErr('没有可打印的药方'); return; }
+    var inner = payListHTML(), css = payListCSS(), paper = 'A5 portrait';
+    function silent(){
+      toast('正在打印清单…');
+      agentHtmlPrint(agentPrinterA5(), 148, 210, 8, inner, css)
+        .then(function(){ toast('清单已打印'); })
+        .catch(function(e){
+          AGENT_ON = false;
+          toastErr('打印助手失败：' + e.message + '（已改用浏览器打印）');
+          setTimeout(function(){ doPrint(inner, paper, 8, css); }, 1500);
+        });
+    }
+    if(AGENT_ON){ silent(); return; }
+    toast('正在连接打印助手…');
+    agentPingRetry(4, 600).then(function(ok){
+      agentTips();
+      if(ok){ silent(); return; }
+      toastErr('打印助手没在运行：请先双击桌面「启动打印助手」；这次已改用浏览器打印窗口');
+      doPrint(inner, paper, 8, css);
     });
   }
   function exportOrderImage(){
@@ -16254,6 +17312,7 @@ var WPlan = (function(){
     var b = blockById(bid); if(!b) return;
     b.date = String(v || '');
     saveDebounced();
+    renderFoot();   /* 底部小订单汇总里的日期同步更新 */
   }
   function setBlockShip(bid, v){
     var b = blockById(bid); if(!b) return;
@@ -16343,13 +17402,15 @@ var WPlan = (function(){
     if(!_procRows.length) _procRows.push({ n: '', amt: 0, price: '', qty: '' });
     procRender();
     /* 重量信息：一付重量 + 总重量，统一按 kg */
-    var d0 = n(b.doses) || 1, wtG = blockWeight(b), perG = d0 ? (wtG / d0) : 0;
+    var dShown = n(b.doses) || 1, mul = blockMul(b), wtG = blockWeight(b), perG = mul ? (wtG / mul) : 0;
     var el = document.getElementById('wpProcWt');
     if(el){
-      if(wtG > 0){
-        el.innerHTML = '一付重量 <b>' + procKg(perG) + ' kg</b>　｜　共 <b>' + d0 + '</b> 付，总重量 <b>' + procKg(wtG) + ' kg</b>';
+      if(b && b.qtyAbs){
+        el.innerHTML = '共 <b>' + dShown + '</b> 付，总重量 <b>' + (wtG > 0 ? procKg(wtG) + ' kg' : '—') + '</b>';
+      }else if(wtG > 0){
+        el.innerHTML = '一付重量 <b>' + procKg(perG) + ' kg</b>　｜　共 <b>' + dShown + '</b> 付，总重量 <b>' + procKg(wtG) + ' kg</b>';
       }else{
-        el.innerHTML = '一付重量 <b>—</b>　｜　共 <b>' + d0 + '</b> 付，总重量 <b>—</b>（无按重量计的药味）';
+        el.innerHTML = '一付重量 <b>—</b>　｜　共 <b>' + dShown + '</b> 付，总重量 <b>—</b>（无按重量计的药味）';
       }
     }
     openModal('wpProcModal');
@@ -16412,6 +17473,13 @@ var WPlan = (function(){
     var b = blockById(bid); if(!b) return;
     var x = n(v);
     b.doses = x > 0 ? (Math.round(x * 100) / 100) : 1;
+    /* 付数变了：表头「N付总量」和每行总量就地更新，不整块重绘（避免输入框失焦） */
+    var hd = document.getElementById('wpTotHd-' + bid);
+    if(hd) hd.textContent = b.doses + '付总量';
+    for(var j=0;j<b.items.length;j++){
+      var td = document.getElementById('wpTot-' + bid + '-' + j);
+      if(td) td.textContent = qtyText(dispQty(b.items[j]) * blockMul(b));
+    }
     saveDebounced(); recount(); renderFoot();
   }
   /* 去掉药名末尾「（当前单位）」后缀，得到基础药名（安全：只剥当前单位，避免误伤 姜半夏（旱）等变体名） */
@@ -16510,10 +17578,14 @@ var WPlan = (function(){
       if(np2 != null) it.price = np2;
     }
   }
+  /* 保存：先把勾了「存为药方」的小订单写回常用方（含备注 / 加工），再落盘 */
   function saveNow(){
+    var o = curOrder();
+    if(o){ try{ saveCommonFromOrder(o); }catch(e){ console.warn('常用方保存异常:', e && e.message); } }
     save(); var st = document.getElementById('wpSaveState');
     if(st) st.textContent = '已保存 · ' + nowHM();
     toast('已保存');
+    return true;
   }
 
   /* ---- 药方复用：历史药方 + 常用方，卡片列表（可勾选多张） ---- */
@@ -16574,6 +17646,21 @@ var WPlan = (function(){
     }
     return names.length ? (names.join('、') + (its.length > 3 ? '…' : '')) : ('药方 ' + String(rx.no || ''));
   }
+  /* 常用方的备注 / 加工摘要（复用卡片、悬浮预览、复用预览共用） */
+  function formulaExtraHTML(f){
+    if(!f) return '';
+    var h = '', i, p, arr = [];
+    if(String(f.remark || '').trim()){
+      h += '<div class="wp-reuse-extra">备注：' + esc(String(f.remark).trim()) + '</div>';
+    }
+    var ps = f.proc || [];
+    for(i=0;i<ps.length;i++){
+      p = ps[i]; if(!p) continue;
+      arr.push((String(p.n || '').trim() || '加工') + (n(p.amt) > 0 ? (' ¥' + money(n(p.amt))) : ''));
+    }
+    if(arr.length) h += '<div class="wp-reuse-extra">加工：' + esc(arr.join('；')) + '</div>';
+    return h;
+  }
   function formulaOf(t, id){
     /* 复用目标若是「零售价药方」，取价一律走零售价（不带客人） */
     var pb = _prevBid ? blockById(_prevBid) : null;
@@ -16588,7 +17675,8 @@ var WPlan = (function(){
     if(!c) return null;
     var items = Array.isArray(c.items) ? JSON.parse(JSON.stringify(c.items)) : [];
     return { t:'c', id:id, title:c.name || '常用方', items:items,
-             doses:reuseDoseGet('c',id,n(c.doses)||1), date:'', tm:'', no:'', guest:c.guest||'' };
+             doses:reuseDoseGet('c',id,n(c.doses)||1), date:'', tm:'', no:'', guest:c.guest||'',
+             remark:String(c.remark||''), proc:JSON.parse(JSON.stringify(c.proc||[])) };
   }
   function openHistory(bid){
     _tgt = bid; _prevBid = bid; _prevNos = []; _prevSel = []; _reuseDose = {}; _reuseTab = 'c'; _reuseQ = '';
@@ -16701,7 +17789,8 @@ var WPlan = (function(){
         h += '<div class="wp-reuse-card" onmouseenter="WPlan.reuseHover(this,\'c\',\'' + esc(id) + '\')" onmouseleave="WPlan.reuseLeave()">'
           + '<input class="chk" type="checkbox" ' + (inReuseSel('c', id) ? 'checked' : '') + ' onchange="WPlan.reuseToggle(\'c\',\'' + esc(id) + '\',this.checked)">'
           + '<div class="wp-reuse-main"><div class="wp-reuse-title">' + esc(fc.title) + '</div>'
-          + '<div class="wp-reuse-meta">' + (guest ? '' : esc(c.guest || '未填客人') + ' ｜ ') + '常用方 ｜ 单付 ' + sc.w + sc.wu + ' ｜ <b>¥' + money(sc.per) + '</b></div></div>'
+          + '<div class="wp-reuse-meta">' + (guest ? '' : esc(c.guest || '未填客人') + ' ｜ ') + '常用方 ｜ 单付 ' + sc.w + sc.wu + ' ｜ <b>¥' + money(sc.per) + '</b></div>'
+          + formulaExtraHTML(fc) + '</div>'
           + '<label class="wp-reuse-dose">付数<input type="number" min="0.1" step="0.1" value="' + fc.doses + '" oninput="WPlan.reuseDoseSet(\'c\',\'' + esc(id) + '\',this.value)"></label>'
           + '<div class="wp-reuse-acts">'
           + '<button class="btn sm" type="button" onclick="WPlan.reuseOne(\'c\',\'' + esc(id) + '\',false)">复用</button>'
@@ -16736,6 +17825,7 @@ var WPlan = (function(){
       h += '<div class="row"><span>' + esc(it.name || '') + '</span><span>' + (it.zibei ? '自备' : (dispQty(it) + ' ' + u)) + '</span></div>';
     }
     if(f.items.length > 10) h += '<div class="row">… 共 ' + f.items.length + ' 味</div>';
+    h += formulaExtraHTML(f);
     h += '<div class="sum">单付 ' + st.w + st.wu + ' ｜ <span style="color:var(--pri-deep);font-weight:700">¥' + money(st.per) + '</span></div>';
     tip.innerHTML = h;
     tip.style.display = 'block';
@@ -16745,30 +17835,47 @@ var WPlan = (function(){
     tip.style.left = left + 'px'; tip.style.top = top + 'px';
   }
   function reuseLeave(){ var t = document.getElementById('wpReuseTip'); if(t) t.style.display = 'none'; }
+  /* 小数付（如 0.6 付）：把单付数量按倍率折算成最终实称量，表格里直接显示 0.6 后的数量；
+     块上记 qtyAbs，金额/重量不再重复乘付数（见 blockMul） */
+  function reuseItems(f){
+    var its = JSON.parse(JSON.stringify(f.items || []));
+    var d = n(f.doses) || 1;
+    if(d < 1){
+      for(var i=0;i<its.length;i++){
+        var it = its[i]; if(!it || it.zibei) continue;
+        it.qty = Math.round(n(it.qty) * d * 1000) / 1000;
+      }
+    }
+    return its;
+  }
   function reuseOne(t, id, edit){
     var f = formulaOf(t, id); if(!f){ toastErr('药方不存在'); return; }
     var o = curOrder(); if(!o) return;
     var b = null;
     if(edit && _prevBid){ b = blockById(_prevBid); }
     if(b){
-      b.items = JSON.parse(JSON.stringify(f.items));
+      b.items = reuseItems(f);
       b.doses = f.doses;
+      b.qtyAbs = (n(f.doses) || 1) < 1;
+      if(t === 'c'){ b.remark = String(f.remark || ''); b.proc = JSON.parse(JSON.stringify(f.proc || [])); }
       b.title = f.title || b.title;
       b.source = t === 'h' ? 'history' : 'common';
       b.fromRxNo = t === 'h' ? (f.no || '') : '';
-      if(t === 'c') b.commonId = id;
+      if(t === 'c'){ b.commonId = id; b.commonName = f.title || ''; }
     }else{
       if(_prevBid){
         var tb = blockById(_prevBid);
         if(tb && !tb.items.length){ b = tb; }
       }
       if(!b){ b = blankBlock(); o.blocks.push(b); }
-      b.items = b.items.concat(JSON.parse(JSON.stringify(f.items)));
+      b.items = b.items.concat(reuseItems(f));
       b.doses = f.doses;
+      b.qtyAbs = (n(f.doses) || 1) < 1;
+      if(t === 'c'){ b.remark = String(f.remark || ''); b.proc = JSON.parse(JSON.stringify(f.proc || [])); }
       b.title = f.title || b.title;
       b.source = t === 'h' ? 'history' : 'common';
       b.fromRxNo = t === 'h' ? (f.no || '') : '';
-      if(t === 'c') b.commonId = id;
+      if(t === 'c'){ b.commonId = id; b.commonName = f.title || ''; }
     }
     repriceRetailItems(b);
     closeModal('wpHistModal'); closeModal('wpPrevModal'); reuseLeave();
@@ -16792,9 +17899,11 @@ var WPlan = (function(){
       var key = keys[s], t = key.charAt(0), id = key.slice(2);
       var f = formulaOf(t, id); if(!f) continue;
       var st = itemsStats(f.items), rowsH = '';
+      var dFrac = (n(f.doses) || 1);
+      var scale = dFrac < 1 ? dFrac : 1;      /* 小数付：预览也直接显示折算后的数量 */
       for(var k=0;k<f.items.length;k++){
         var it = f.items[k], sp = splitSfx(it.name || '');
-        var qty = n(it.qty), unit = it.unit || it.du || 'g';
+        var qty = Math.round(n(it.qty) * scale * 1000) / 1000, unit = it.unit || it.du || 'g';
         var price = it.zibei ? 0 : (it.price == null ? 0 : n(it.price));
         rowsH += '<tr><td>' + esc(sp.nm) + (sp.sfx ? '<span class="wp-prev-sfx">' + esc(sp.sfx) + '</span>' : '') + '</td>'
           + '<td class="num">' + (it.zibei ? '自备' : qty) + '</td><td>' + (it.zibei ? '' : esc(unit)) + '</td>'
@@ -16805,7 +17914,10 @@ var WPlan = (function(){
         + '<span class="fy">' + (t === 'h' ? (f.date + ' ' + f.tm) : '常用方') + '</span></div>'
         + '<table class="wp-prev-tbl"><thead><tr><th>药名</th><th class="num">数量</th><th>单位</th><th class="num">单价</th><th class="num">金额</th></tr></thead><tbody>'
         + (rowsH || '<tr><td colspan="5">（无药材）</td></tr>') + '</tbody></table>'
-        + '<div class="wp-prev-sum">单付 <b>¥' + money(st.per) + '</b> × ' + f.doses + '付 = <b>¥' + money(st.per * f.doses) + '</b></div></div>';
+        + formulaExtraHTML(f)
+        + '<div class="wp-prev-sum">' + (scale < 1
+            ? ('共 <b>¥' + money(st.per * f.doses) + '</b>（' + f.doses + '付）')
+            : ('单付 <b>¥' + money(st.per) + '</b> × ' + f.doses + '付 = <b>¥' + money(st.per * f.doses) + '</b>')) + '</div></div>';
     }
     if(!h){ toastErr('找不到药方内容'); return; }
     _prevSelCopy = keys.slice();
@@ -16830,12 +17942,14 @@ var WPlan = (function(){
         if(tb && !tb.items.length){ b = tb; usedTarget = true; }
       }
       if(!b){ b = blankBlock(); o.blocks.push(b); }
-      b.items = b.items.concat(JSON.parse(JSON.stringify(f.items)));
+      b.items = b.items.concat(reuseItems(f));
       b.doses = f.doses;
+      b.qtyAbs = (n(f.doses) || 1) < 1;
+      if(t === 'c'){ b.remark = String(f.remark || ''); b.proc = JSON.parse(JSON.stringify(f.proc || [])); }
       b.title = f.title || b.title;
       b.source = t === 'h' ? 'history' : 'common';
       b.fromRxNo = t === 'h' ? (f.no || '') : '';
-      if(t === 'c') b.commonId = id;
+      if(t === 'c'){ b.commonId = id; b.commonName = f.title || ''; }
       repriceRetailItems(b);
       cnt++; totalItems += f.items.length;
     }
@@ -17692,6 +18806,7 @@ var WPlan = (function(){
     openPlan: openPlan, closePlan: closePlan, exportPlanWord: exportPlanWord,
     openPay: openPay, copyPay: copyPay, downloadPay: downloadPay,
     exportOrderImage: exportOrderImage, exportBlockImage: exportBlockImage,
+    payView: payView, payShowAmt: payShowAmt, printPayList: printPayList,
     setBlockDate: setBlockDate, setBlockShip: setBlockShip, setBlockShipFee: setBlockShipFee, setBlockSaveCommon: setBlockSaveCommon,
     setGuest: setGuest, commitGuest: commitGuest, setDate: setDate, toggleFy: toggleFy, addBlock: addBlock, delBlock: delBlock,
     toggleFold: toggleFold, sortBlocks: sortBlocks, toggleFoldAll: toggleFoldAll,
@@ -18106,7 +19221,7 @@ var WPrint=(function(){
   function flatRows(o){
     var out=[], bs=(o&&o.blocks)||[], i, j, b, its, it, doses, q, pr;
     for(i=0;i<bs.length;i++){
-      b=bs[i]; doses=n2(b.doses)||1; its=b.items||[];
+      b=bs[i]; doses=blockMul(b); its=b.items||[];
       for(j=0;j<its.length;j++){
         it=its[j];
         if(!it || !String(it.name==null?'':it.name).trim()) continue;
