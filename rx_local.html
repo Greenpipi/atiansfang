@@ -351,6 +351,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--pri);box-shadow:0 0 0
 .addrlist .arow{display:flex;align-items:center;gap:5px;padding:3px 2px;border-bottom:1px dashed #eceae3;flex-wrap:wrap}
 .addrlist .arow:last-child{border-bottom:none}
 .addrlist .arow:hover{background:#fff7e8}
+.addrlist .ashared{flex:0 0 auto;font-size:10px;color:#8a5a20;background:#fdf1dc;
+  border:1px solid #ecd9b6;border-radius:8px;padding:1px 6px;white-space:nowrap}
 .addrlist .aedit{
   flex:1 1 170px;min-width:110px;border:1px solid #e6d8bb;border-radius:2px;
   padding:2px 5px;font-size:12px;background:#fff;font-family:inherit;
@@ -3625,6 +3627,57 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
 .gst-debt{ flex:0 0 auto; font-size:11px; padding:2px 8px; border-radius:var(--r-pill); white-space:nowrap;
   color:var(--aux,#b5462f); background:#fff3ef; border:1px solid #f3d4c8; }
 .gst-debt.ok{ color:var(--neutral-5); background:var(--neutral-1); border-color:var(--neutral-3); }
+/* 客户档案 / 地址管理 切换 + 左侧列表折叠 */
+.gst-seg{ display:flex; border:1px solid var(--neutral-3); border-radius:10px; overflow:hidden; }
+.gst-seg button{ flex:1 1 0; min-height:32px; border:0; background:var(--n-white); color:var(--neutral-6);
+  font-size:12px; font-weight:600; font-family:inherit; cursor:pointer; }
+.gst-seg button+button{ border-left:1px solid var(--neutral-3); }
+.gst-seg button:hover{ background:var(--neutral-1); }
+.gst-seg button.on{ background:var(--pri); color:#fff; }
+.gst-fold{ flex:0 0 auto; align-self:stretch; width:22px; margin:0 -10px; border:0; border-radius:8px;
+  background:transparent; color:var(--neutral-4); cursor:pointer; font-size:15px; line-height:1; font-family:inherit; }
+.gst-fold:hover{ color:var(--pri-deep); background:var(--neutral-1); }
+.gst-wrap.folded .gst-left{ display:none; }
+/* 地址管理 */
+.gst-adm{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+.gst-adm-head{ flex:0 0 auto; display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  padding:14px 18px; border-bottom:1px solid var(--neutral-2); background:var(--neutral-0); }
+.gst-adm-head b{ font-size:15px; color:var(--neutral-title); font-weight:700; }
+.gst-adm-batch{ flex:0 0 auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  padding:9px 18px; background:var(--pri-soft); border-bottom:1px solid var(--pri-line);
+  font-size:12px; color:var(--neutral-6); }
+.gst-adm-batch label{ display:flex; align-items:center; gap:5px; }
+.gst-adm-batch input{ width:78px; height:30px; box-sizing:border-box; border:1px solid var(--neutral-3);
+  border-radius:8px; padding:0 8px; font-size:12px; font-family:inherit; background:var(--n-white); }
+.gst-adm-batch input:focus{ outline:none; border-color:var(--pri); box-shadow:0 0 0 2px var(--pri-soft); }
+.gst-adm-body{ flex:1 1 auto; min-height:0; overflow:auto; padding:0 18px 18px; }
+.gst-addr-tbl{ width:100%; border-collapse:collapse; font-size:13px; }
+.gst-addr-tbl th{ position:sticky; top:0; z-index:1; text-align:left; font-size:11px; color:var(--neutral-5);
+  font-weight:600; padding:10px 8px; background:var(--neutral-0); border-bottom:1px solid var(--neutral-2); white-space:nowrap; }
+.gst-addr-tbl td{ padding:6px 8px; border-bottom:1px solid var(--neutral-2); vertical-align:middle; }
+.gst-addr-tbl tbody tr:hover{ background:var(--pri-soft); }
+.gst-addr-tbl input[type=text], .gst-addr-tbl input[type=number]{
+  width:100%; box-sizing:border-box; height:32px; border:1px solid transparent; border-radius:8px;
+  padding:0 8px; font-size:13px; font-family:inherit; color:var(--neutral-title); background:transparent; }
+.gst-addr-tbl input:hover{ border-color:var(--neutral-3); background:var(--n-white); }
+.gst-addr-tbl input:focus{ outline:none; border-color:var(--pri); background:var(--n-white); box-shadow:0 0 0 2px var(--pri-soft); }
+.gst-addr-tbl .c-chk{ width:34px; }
+.gst-addr-tbl .c-chk input{ width:15px; height:15px; }
+.gst-addr-tbl .c-price{ width:104px; }
+.gst-addr-tbl .c-owner{ width:150px; }
+.gst-addr-tbl .c-act{ width:56px; text-align:right; }
+.gst-addr-own{ display:inline-block; padding:2px 8px; border-radius:var(--r-pill); font-size:11px; font-weight:600;
+  color:var(--neutral-6); background:var(--neutral-1); border:1px solid var(--neutral-3); white-space:nowrap; }
+.gst-btn-danger{ color:var(--danger,#c0392b)!important; border-color:var(--danger-line,#f0c2b8)!important;
+  background:var(--danger-soft,#fff2ee)!important; }
+.gst-dup-grp{ border:1px solid var(--neutral-2); border-radius:12px; margin:12px 0; overflow:hidden; }
+.gst-dup-hd{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 12px;
+  background:var(--neutral-0); border-bottom:1px solid var(--neutral-2); font-size:12px; color:var(--neutral-6); }
+.gst-dup-hd b{ font-size:13px; color:var(--neutral-title); }
+.gst-dup-row{ display:flex; align-items:center; gap:10px; padding:8px 12px; border-bottom:1px dashed var(--neutral-2); }
+.gst-dup-row:last-child{ border-bottom:0; }
+.gst-dup-row .tx{ flex:1 1 auto; min-width:0; color:var(--neutral-6); font-size:13px;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .gst-empty{ flex:1 1 auto; display:flex; align-items:center; justify-content:center;
   color:var(--neutral-4); font-size:14px; padding:40px; }
 .gst-detail{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
@@ -3710,6 +3763,7 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
 .gst-feed-time{ display:block; margin-top:3px; font-size:11px; color:var(--neutral-4); white-space:nowrap; }
 @media (max-width:980px){
   .gst-wrap{ flex-direction:column; }
+  .gst-fold{ display:none; }
   .gst-left{ flex:0 0 260px; width:auto; }
   .gst-right{ min-height:360px; }
   .gst-form{ grid-template-columns:1fr; }
@@ -5223,9 +5277,15 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
                   <button class="gst-clear" id="gstClear" type="button" title="清除搜索" onclick="Guest.clearSearch()">×</button>
                 </div>
                 <button class="btn pri gst-add-btn" type="button" onclick="Guest.newCustomer()">+ 新增客户</button>
+                <div class="gst-seg">
+                  <button type="button" class="on" data-mode="guest" onclick="Guest.setMode('guest')">客户档案</button>
+                  <button type="button" data-mode="addr" onclick="Guest.setMode('addr')">地址管理</button>
+                </div>
               </div>
               <div class="gst-list" id="gstList"></div>
             </aside>
+
+            <button class="gst-fold" id="gstFold" type="button" title="收起客户列表" onclick="Guest.foldToggle()">‹</button>
 
             <!-- 右：客户详情（独立滚动） -->
             <main class="gst-card gst-right">
@@ -5285,6 +5345,27 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
                     <div class="gst-table-wrap" id="gstHistoryList"></div>
                   </div>
                 </div>
+              </div>
+              <!-- 地址管理（全量：可按客人筛选、批量改价/删除、重复地址归并） -->
+              <div class="gst-adm" id="gstAddrModule" style="display:none">
+                <div class="gst-adm-head">
+                  <b>地址管理</b>
+                  <span class="gst-tool-hint" id="gstAddrCount"></span>
+                  <span class="gst-spacer"></span>
+                  <input class="gst-mini-search" id="gstAddrSearch" placeholder="搜索地址 / 客人" oninput="Guest.renderAddr()">
+                  <button class="btn sm" type="button" id="gstDupBtn" onclick="Guest.addrDup()">重复地址 <b id="gstDupCount"></b></button>
+                  <button class="btn pri sm" type="button" onclick="Guest.addrNew()">+ 新增地址</button>
+                </div>
+                <div class="gst-adm-batch" id="gstAddrBatch" style="display:none">
+                  <span>已选 <b id="gstAddrSelN">0</b> 条</span>
+                  <label>跑腿价 <input id="gstBatchPt" type="number" min="0" step="0.01" placeholder="元"></label>
+                  <button class="btn sm" type="button" onclick="Guest.addrBatchPrice('p')">套用</button>
+                  <label>闪送价 <input id="gstBatchEx" type="number" min="0" step="0.01" placeholder="元"></label>
+                  <button class="btn sm" type="button" onclick="Guest.addrBatchPrice('e')">套用</button>
+                  <span class="gst-spacer"></span>
+                  <button class="btn sm gst-btn-danger" type="button" onclick="Guest.addrBatchDel()">删除选中</button>
+                </div>
+                <div class="gst-adm-body" id="gstAddrList"></div>
               </div>
             </main>
           </div>
@@ -5465,6 +5546,26 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
   <div class="dlg">
     <header>处方预览<span class="spacer"></span><span class="x" data-close>✕</span></header>
     <div class="body" id="rxPreviewBody"></div>
+  </div>
+</div>
+
+<!-- ================= 地址管理：新增 / 编辑 ================= -->
+<div class="modal" id="gstAddrModal">
+  <div class="dlg" style="width:480px">
+    <header><span id="gstAddrDlgTitle">新增地址</span><span class="spacer"></span><span class="x" data-close>✕</span></header>
+    <div class="body">
+      <div class="gst-form gst-form-dlg">
+        <div class="gst-f gst-full"><label>归属客人 *</label><input id="gstAddrOwner" placeholder="客户姓名，如 凌菁璐"></div>
+        <div class="gst-f gst-full"><label>地址 *</label><input id="gstAddrText" placeholder="收货 / 配送地址"></div>
+        <div class="gst-f"><label>跑腿价</label><input id="gstAddrPt" type="number" min="0" step="0.01" placeholder="元"></div>
+        <div class="gst-f"><label>闪送价</label><input id="gstAddrEx" type="number" min="0" step="0.01" placeholder="元"></div>
+      </div>
+      <div class="gst-hint" id="gstAddrHint">价格可留空，保存后也能在列表里直接改；同一客人下地址不会重复。</div>
+    </div>
+    <div class="foot">
+      <button class="btn" type="button" data-close>取消</button>
+      <button class="btn pri" type="button" onclick="Guest.addrSave()">保存</button>
+    </div>
   </div>
 </div>
 
@@ -6013,6 +6114,52 @@ function addrsOf(name){
   var a=m[k];
   return Array.isArray(a)?a:[];
 }
+/* ---------- 姓名 → 地址归属（2026-12-23） ----------
+   「凌菁璐 方一」「凌菁璐 方二」只是同一位客人的不同方子/备注，地址应落在「凌菁璐」名下；
+   而「凌菁璐 陆美英」这种两个人名连写，真正要看的地址是最后那段「陆美英」。
+   规则：① 整串本身有地址 → 用它；② 否则从最后一段往前找，
+        第一个「在地址库里确实有地址」的分段就是归属人。 */
+function addrNameSegs(name){
+  return String(name||'').trim().split(/[ ,，、\u3000]+/).filter(function(s){ return s; });
+}
+function addrOwnerChain(name){
+  var full=String(name||'').trim();
+  if(!full) return [];
+  var m=loadAddrs(), chain=[];
+  if(Array.isArray(m[full]) && m[full].length) chain.push(full);
+  var segs=addrNameSegs(full);
+  for(var i=segs.length-1;i>=0;i--){
+    var s=segs[i];
+    if(s===full || chain.indexOf(s)>=0) continue;
+    if(Array.isArray(m[s]) && m[s].length) chain.push(s);
+  }
+  return chain;
+}
+/* 该姓名可用地址 = 自己的 + 继承来的，每条带 __owner（归属人）/__own（是否本人） */
+function addrsResolve(name){
+  var full=String(name||'').trim();
+  var chain=addrOwnerChain(full), out=[], seen={};
+  for(var i=0;i<chain.length;i++){
+    var list=addrsOf(chain[i]);
+    for(var j=0;j<list.length;j++){
+      var key=String(list[j].a||'').trim();
+      if(!key || seen[key]) continue;
+      seen[key]=1;
+      out.push({a:list[j].a, p:list[j].p, e:list[j].e,
+                __owner:chain[i], __own:(chain[i]===full)});
+    }
+  }
+  return out;
+}
+/* 新增地址该写进谁名下：自己有 → 自己；否则落到继承到的归属人；都解析不出 → 整串 */
+function addrWriteOwner(name){
+  var full=String(name||'').trim();
+  if(!full) return full;
+  var m=loadAddrs();
+  if(Array.isArray(m[full]) && m[full].length) return full;
+  var chain=addrOwnerChain(full);
+  return chain.length ? chain[0] : full;
+}
 function addAddr(name,addr,pt,ex){
   var k=String(name||'').trim(), a=String(addr||'').trim();
   if(!k||!a) return false;
@@ -6220,7 +6367,7 @@ function addrShow(){
 function addrSummary(){
   var s=$('addrSum'); if(!s) return;
   var cur=$('fAddr')?$('fAddr').value.trim():'';
-  var list=$('fName').value.trim()?addrsOf($('fName').value.trim()):[];
+  var list=$('fName').value.trim()?addrsResolve($('fName').value.trim()):[];
   var text='', addr='';
   if(cur){ text=cur; addr=cur; }
   else if(list.length){ text=list[0].a||''; addr=text; }
@@ -6280,15 +6427,17 @@ function renderAddrMenu(){
     box.innerHTML='<div class="nempty">（先填写姓名，这里就会列出该姓名用过的所有地址）</div>';
     return;
   }
-  var list=addrsOf(nm);
+  var list=addrsResolve(nm);
   var h='<div class="ahead"><b>'+esc(nm)+' 用过的地址</b>'
       +'<span class="cnt">共 '+list.length+' 条（地址、跑腿价、闪送价改完自动保存；快递费请在上面手填）</span></div>';
   if(!list.length){
     h+='<div class="nempty">（还没有保存过地址：在上面填好地址和跑腿/闪送价，点「新增」即可）</div>';
   }else{
     for(var i=0;i<list.length;i++){
-      h+='<div class="arow" data-i="'+i+'">'
-        +'<input class="aedit" data-edit="'+i+'" value="'+esc(list[i].a)+'" title="可直接修改地址文字，改完自动保存">'
+      var sh=list[i].__owner!==nm;
+      h+='<div class="arow" data-i="'+i+'" data-owner="'+esc(list[i].__owner)+'">'
+        +'<input class="aedit" data-edit="'+i+'" data-old="'+esc(list[i].a)+'" value="'+esc(list[i].a)+'" title="可直接修改地址文字，改完自动保存">'
+        +(sh?'<span class="ashared" title="这条地址存在「'+esc(list[i].__owner)+'」名下">共享 '+esc(list[i].__owner)+'</span>':'')
         +'<span class="aprice">'
           +'<span>跑腿</span><input type="number" min="0" step="0.01" data-pt="'+i+'" value="'+esc(list[i].p||'')+'" placeholder="元">'
           +'<span>闪送</span><input type="number" min="0" step="0.01" data-ex="'+i+'" value="'+esc(list[i].e||'')+'" placeholder="元">'
@@ -6307,7 +6456,7 @@ function renderAddrMenu(){
 function useAddr(a,kind){
   $('fAddr').value=a;
   var nm=$('fName').value.trim();
-  var hit=addrsOf(nm).filter(function(x){ return x.a===a; })[0];
+  var hit=addrsResolve(nm).filter(function(x){ return x.a===a; })[0];
   if(hit&&kind==='pt'){
     if(hit.p==null||hit.p===''){ toastErr('这条地址还没填跑腿价，请先在左边清单里填上'); return; }
     $('cbPaotui').checked=true;   $('fPaotui').value=n(hit.p);
@@ -8073,16 +8222,58 @@ function gstGuestRx(guest){
 /* ---------- 客人管理页面模块 ---------- */
 var Guest=(function(){
   var _tab='feed', _search='', _month='';
+  var _mode='guest', _addrView='list', _addrSel={}, _addrRows=[], _dupGroups=[];
 
   function ensure(){
     if(!$('gstList')) return;
     gstLoadCf();
+    applyMode();
     renderList();
     if(GUEST_CUR && GUESTS[GUEST_CUR]) renderDetail(true);
     guestLoadAll().then(function(){
       renderList();
       if(GUEST_CUR && GUESTS[GUEST_CUR]) renderDetail(false);
+      if(_mode==='addr') renderAddr();
     });
+  }
+  /* 客户档案 / 地址管理 两种模式：地址管理时把左侧客户列表收起，表格铺满 */
+  function applyMode(){
+    var wrap=document.querySelector('.gst-wrap');
+    var adm=$('gstAddrModule'), dt=$('gstDetail'), em=$('gstEmpty');
+    var tabs=document.querySelectorAll('.gst-seg button');
+    for(var i=0;i<tabs.length;i++) tabs[i].classList.toggle('on', tabs[i].getAttribute('data-mode')===_mode);
+    if(_mode==='addr'){
+      if(wrap) wrap.classList.add('folded');
+      setFoldGlyph(true);
+      if(adm) adm.style.display='flex';
+      if(dt) dt.style.display='none';
+      if(em) em.style.display='none';
+    }else{
+      if(wrap) wrap.classList.remove('folded');
+      setFoldGlyph(false);
+      if(adm) adm.style.display='none';
+      var g=GUESTS[GUEST_CUR];
+      if(g){ if(em) em.style.display='none'; if(dt) dt.style.display='flex'; }
+      else { if(em) em.style.display='flex'; if(dt) dt.style.display='none'; }
+    }
+  }
+  function setFoldGlyph(folded){
+    var b=$('gstFold'); if(!b) return;
+    b.textContent=folded?'›':'‹';
+    b.title=folded?'展开客户列表':'收起客户列表';
+  }
+  function foldToggle(){
+    var wrap=document.querySelector('.gst-wrap'); if(!wrap) return;
+    var folded=wrap.classList.toggle('folded');
+    setFoldGlyph(folded);
+    if(!folded && _mode==='addr') renderAddr();   /* 展开后地址表按新宽度重排 */
+  }
+  function setMode(m){
+    _mode=(m==='addr')?'addr':'guest';
+    _addrSel={}; _addrView='list';
+    applyMode();
+    if(_mode==='addr') renderAddr();
+    else renderDetail(false);
   }
   function setSearch(v){
     _search=String(v||'').trim().toLowerCase();
@@ -8132,7 +8323,16 @@ var Guest=(function(){
   }
   function pick(name){
     if(!GUESTS[name]) return;
-    GUEST_CUR=name; _tab='feed';
+    GUEST_CUR=name;
+    if(_mode==='addr'){
+      /* 地址管理下点客户 = 筛出这位客人的地址 */
+      renderList();
+      var sb=$('gstAddrSearch'); if(sb) sb.value=name;
+      _addrView='list'; _addrSel={};
+      renderAddr();
+      return;
+    }
+    _tab='feed';
     renderList(); renderDetail(true);
     var body=$('gstDetail') && $('gstDetail').querySelector('.gst-detail-body');
     if(body) body.scrollTop=0;
@@ -8145,6 +8345,7 @@ var Guest=(function(){
   function renderDetail(){
     var g=GUESTS[GUEST_CUR];
     var e=$('gstEmpty'), d=$('gstDetail');
+    if(_mode==='addr'){ if(e) e.style.display='none'; if(d) d.style.display='none'; return; }
     if(!g){
       if(e) e.style.display='flex';
       if(d) d.style.display='none';
@@ -8353,6 +8554,282 @@ var Guest=(function(){
       renderDaily();
     });
   }
+
+  /* ================= 地址管理（2026-12-23） =================
+     数据就是处方打印页用的那份地址簿（rx_addr_v1 ↔ Supabase addresses 表），
+     这里只是换一个更大的界面做批量维护；改价/删除/改名都会同步本机与云端。 */
+  function addrKey(owner, a){ return owner+'\u0001'+a; }
+  function addrAllRows(){
+    var m=loadAddrs(), rows=[];
+    for(var k in m){
+      if(!Object.prototype.hasOwnProperty.call(m,k)) continue;
+      var list=m[k]; if(!Array.isArray(list)) continue;
+      for(var i=0;i<list.length;i++){
+        if(!list[i] || !String(list[i].a||'').trim()) continue;
+        rows.push({owner:k, a:String(list[i].a), p:list[i].p||'', e:list[i].e||''});
+      }
+    }
+    rows.sort(function(x,y){
+      if(x.owner!==y.owner) return x.owner<y.owner?-1:1;
+      return x.a<y.a?-1:(x.a>y.a?1:0);
+    });
+    return rows;
+  }
+  function addrNormKey(s){
+    return String(s||'').replace(/\s+/g,'')
+      .replace(/[（]/g,'(').replace(/[）]/g,')')
+      .replace(/[，]/g,',').replace(/[。]/g,'.')
+      .replace(/[－—–]/g,'-').toLowerCase();
+  }
+  function addrDupList(){
+    var rows=addrAllRows(), map={}, order=[], out=[];
+    for(var i=0;i<rows.length;i++){
+      var k=addrNormKey(rows[i].a);
+      if(!k) continue;
+      if(!map[k]){ map[k]=[]; order.push(k); }
+      map[k].push(rows[i]);
+    }
+    for(var j=0;j<order.length;j++){
+      var g=map[order[j]];
+      if(g.length<2) continue;
+      var owners={}, cnt=0;
+      for(var t=0;t<g.length;t++){ if(!owners[g[t].owner]){ owners[g[t].owner]=1; cnt++; } }
+      out.push({rows:g, owners:cnt});
+    }
+    return out;
+  }
+  function addrDeleteRow(owner, addrText){
+    var m=loadAddrs();
+    if(!Array.isArray(m[owner])) return false;
+    m[owner]=m[owner].filter(function(x){ return String(x.a||'')!==addrText; });
+    if(!m[owner].length) delete m[owner];
+    saveAddrMap(m);
+    supaDelAddrRow(owner, addrText);
+    return true;
+  }
+  function addrSetPrice(owner, addrText, patch){
+    var m=loadAddrs();
+    if(!Array.isArray(m[owner])) return false;
+    var list=m[owner], hit=null;
+    for(var i=0;i<list.length;i++){ if(String(list[i].a||'')===addrText){ hit=list[i]; break; } }
+    if(!hit) return false;
+    if(patch.p!=null) hit.p=patch.p;
+    if(patch.e!=null) hit.e=patch.e;
+    saveAddrMap(m);
+    supaPushAddr(owner, list);
+    return true;
+  }
+  function renderAddr(){
+    var box=$('gstAddrList'); if(!box) return;
+    _addrRows=addrAllRows();
+    _dupGroups=addrDupList();
+    /* 选中项可能已被删除/合并，先清掉失效勾选，避免批量操作误统计 */
+    var exists={};
+    for(var e2=0;e2<_addrRows.length;e2++) exists[addrKey(_addrRows[e2].owner,_addrRows[e2].a)]=1;
+    for(var sk in _addrSel){ if(!exists[sk]) delete _addrSel[sk]; }
+    var dupN=0;
+    for(var d=0;d<_dupGroups.length;d++) dupN+=_dupGroups[d].rows.length;
+    if($('gstDupCount')) $('gstDupCount').textContent=dupN?('('+dupN+')'):'';
+    if($('gstDupBtn')) $('gstDupBtn').classList.toggle('gst-btn-danger', !!dupN);
+
+    if(_addrView==='dup'){ renderAddrDup(); return; }
+
+    var kw=String(($('gstAddrSearch')&&$('gstAddrSearch').value)||'').trim().toLowerCase();
+    var shown=[];
+    for(var i=0;i<_addrRows.length;i++){
+      var r=_addrRows[i];
+      if(kw && (r.owner+' '+r.a).toLowerCase().indexOf(kw)<0) continue;
+      shown.push(r);
+    }
+    _addrRows=shown;
+    if($('gstAddrCount')){
+      $('gstAddrCount').textContent='共 '+shown.length+' 条地址'+(kw?'（筛选）':'');
+    }
+    updateAddrBatchBar();
+
+    if(!shown.length){
+      box.innerHTML='<div class="gst-empty-row">'+(kw?'没有匹配的地址':'还没有保存过地址。点右上角「+ 新增地址」，或在药方打印页填地址时自动收录')+'</div>';
+      return;
+    }
+    var allSel=true;
+    for(var s=0;s<shown.length;s++){ if(!_addrSel[addrKey(shown[s].owner,shown[s].a)]){ allSel=false; break; } }
+    var h='<table class="gst-addr-tbl"><thead><tr>'
+      +'<th class="c-chk"><input type="checkbox" '+(allSel?'checked':'')+' title="全选当前列表" onclick="Guest.addrSelAll(this.checked)"></th>'
+      +'<th>地址</th><th class="c-owner">归属客人</th>'
+      +'<th class="c-price">跑腿价</th><th class="c-price">闪送价</th><th class="c-act">操作</th>'
+      +'</tr></thead><tbody>';
+    for(var k=0;k<shown.length;k++){
+      var row=shown[k], key=addrKey(row.owner,row.a), checked=!!_addrSel[key];
+      h+='<tr>'
+        +'<td class="c-chk"><input type="checkbox" '+(checked?'checked':'')+' onclick="Guest.addrSel('+k+',this.checked)"></td>'
+        +'<td><input type="text" value="'+esc(row.a)+'" title="直接改地址文字，回车或点别处保存" '
+          +'onchange="Guest.addrRename('+k+',this.value)"></td>'
+        +'<td class="c-owner"><span class="gst-addr-own">'+esc(row.owner)+'</span></td>'
+        +'<td class="c-price"><input type="number" min="0" step="0.01" value="'+esc(row.p)+'" placeholder="—" '
+          +'onchange="Guest.addrPrice('+k+',\'p\',this.value)"></td>'
+        +'<td class="c-price"><input type="number" min="0" step="0.01" value="'+esc(row.e)+'" placeholder="—" '
+          +'onchange="Guest.addrPrice('+k+',\'e\',this.value)"></td>'
+        +'<td class="c-act"><button class="btn sm gst-btn-danger" type="button" onclick="Guest.addrDel('+k+')">删除</button></td>'
+        +'</tr>';
+    }
+    h+='</tbody></table>';
+    box.innerHTML=h;
+  }
+  function updateAddrBatchBar(){
+    var n=0, k;
+    for(k in _addrSel){ if(_addrSel[k]) n++; }
+    if($('gstAddrSelN')) $('gstAddrSelN').textContent=n;
+    if($('gstAddrBatch')) $('gstAddrBatch').style.display=n?'flex':'none';
+  }
+  function addrSel(i, on){
+    var r=_addrRows[i]; if(!r) return;
+    if(on) _addrSel[addrKey(r.owner,r.a)]=1;
+    else delete _addrSel[addrKey(r.owner,r.a)];
+    updateAddrBatchBar();
+  }
+  function addrSelAll(on){
+    if(on){
+      for(var i=0;i<_addrRows.length;i++) _addrSel[addrKey(_addrRows[i].owner,_addrRows[i].a)]=1;
+    }else{ _addrSel={}; }
+    renderAddr();
+  }
+  function addrRename(i, val){
+    var r=_addrRows[i]; if(!r) return;
+    var nn=String(val||'').trim();
+    if(!nn || nn===r.a){ renderAddr(); return; }
+    if(renameAddr(r.owner, r.a, nn)) toast('已保存地址');
+    else toastErr('改名失败，请检查是否有同名地址');
+    renderAddr();
+  }
+  function addrPrice(i, kind, val){
+    var r=_addrRows[i]; if(!r) return;
+    var patch={}; patch[kind]=String(val==null?'':val).trim();
+    addrSetPrice(r.owner, r.a, patch);
+    renderAddr();
+  }
+  function addrDel(i){
+    var r=_addrRows[i]; if(!r) return;
+    if(!confirm('删除「'+r.owner+'」的地址？\n'+r.a+'\n会同时删除本机和云端，不影响历史处方。')) return;
+    addrDeleteRow(r.owner, r.a);
+    renderAddr(); renderList();
+    toast('已删除地址');
+  }
+  function addrBatchPrice(kind){
+    var inp=$(kind==='p'?'gstBatchPt':'gstBatchEx');
+    var v=String(inp&&inp.value!=null?inp.value:'').trim();
+    if(v===''){ toastErr('请先填要套用的金额'); if(inp) inp.focus(); return; }
+    var patch={}; patch[kind]=v;
+    var n=0, k;
+    for(k in _addrSel){
+      if(!_addrSel[k]) continue;
+      var pos=k.indexOf('\u0001'); if(pos<0) continue;
+      if(addrSetPrice(k.slice(0,pos), k.slice(pos+1), patch)) n++;
+    }
+    if(!n){ toastErr('没有选中可改价的地址'); return; }
+    toast('已给 '+n+' 条地址设置'+(kind==='p'?'跑腿价':'闪送价')+' ¥'+v);
+    if(inp) inp.value='';
+    _addrSel={}; renderAddr();
+  }
+  function addrBatchDel(){
+    var n=0, k, list=[];
+    for(k in _addrSel){ if(_addrSel[k]){ n++; list.push(k); } }
+    if(!n){ toastErr('请先勾选地址'); return; }
+    if(!confirm('删除选中的 '+n+' 条地址？\n会同时删除本机和云端，不影响历史处方。')) return;
+    for(var i=0;i<list.length;i++){
+      var pos=list[i].indexOf('\u0001'); if(pos<0) continue;
+      addrDeleteRow(list[i].slice(0,pos), list[i].slice(pos+1));
+    }
+    _addrSel={}; renderAddr(); renderList();
+    toast('已删除 '+n+' 条地址');
+  }
+  /* ---- 新增地址弹窗 ---- */
+  function addrNew(){
+    if($('gstAddrDlgTitle')) $('gstAddrDlgTitle').textContent='新增地址';
+    if($('gstAddrOwner')) $('gstAddrOwner').value=GUEST_CUR||'';
+    if($('gstAddrText')) $('gstAddrText').value='';
+    if($('gstAddrPt')) $('gstAddrPt').value='';
+    if($('gstAddrEx')) $('gstAddrEx').value='';
+    var m=$('gstAddrModal'); if(m) m.classList.add('on');
+    setTimeout(function(){ if($('gstAddrOwner')) $('gstAddrOwner').focus(); },50);
+  }
+  function addrSave(){
+    var owner=String($('gstAddrOwner').value||'').trim();
+    var a=String($('gstAddrText').value||'').trim();
+    if(!owner){ toastErr('请填归属客人'); $('gstAddrOwner').focus(); return; }
+    if(!a){ toastErr('请填地址'); $('gstAddrText').focus(); return; }
+    addAddr(owner, a, $('gstAddrPt').value.trim(), $('gstAddrEx').value.trim());
+    var m=$('gstAddrModal'); if(m) m.classList.remove('on');
+    _addrView='list'; renderAddr(); renderList();
+    toast('已保存「'+owner+'」的地址');
+  }
+  /* ---- 重复地址 ---- */
+  function addrDup(){
+    _addrView=(_addrView==='dup')?'list':'dup';
+    renderAddr();
+  }
+  function renderAddrDup(){
+    var box=$('gstAddrList'); if(!box) return;
+    if($('gstAddrCount')) $('gstAddrCount').textContent='重复地址待处理';
+    if($('gstAddrBatch')) $('gstAddrBatch').style.display='none';
+    var groups=_dupGroups;
+    var h='<div class="gst-dup-hd" style="border:0;background:transparent;padding:12px 0">'
+      +'<b>重复地址待处理</b>'
+      +'<span>'+(groups.length?('共 '+groups.length+' 组，同一条地址出现在多处（忽略空格/全半角标点后比较）'):'没有发现重复地址')+'</span>'
+      +'<span class="gst-spacer"></span>'
+      +'<button class="btn sm" type="button" onclick="Guest.addrDup()">返回地址列表</button>'
+      +'</div>';
+    for(var i=0;i<groups.length;i++){
+      var g=groups[i], owners=[], seen={};
+      for(var j=0;j<g.rows.length;j++){
+        if(!seen[g.rows[j].owner]){ seen[g.rows[j].owner]=1; owners.push(g.rows[j].owner); }
+      }
+      h+='<div class="gst-dup-grp">'
+        +'<div class="gst-dup-hd"><b>重复 '+g.rows.length+' 条</b><span>涉及 '+g.owners+' 位客人</span>'
+        +'<span class="gst-spacer"></span><span>归入</span>'
+        +'<select id="gstDupSel_'+i+'" class="gst-month" style="height:30px">'
+        +owners.map(function(o){ return '<option value="'+esc(o)+'">'+esc(o)+'</option>'; }).join('')
+        +'</select>'
+        +'<button class="btn sm pri" type="button" onclick="Guest.dupMerge('+i+')">合并到该客人</button>'
+        +'<button class="btn sm gst-btn-danger" type="button" onclick="Guest.dupClean('+i+')">只保留第一条</button>'
+        +'</div>';
+      for(var k=0;k<g.rows.length;k++){
+        var r=g.rows[k];
+        h+='<div class="gst-dup-row">'
+          +'<span class="tx" title="'+esc(r.a)+'">'+esc(r.a)+'</span>'
+          +'<span class="gst-addr-own">'+esc(r.owner)+'</span>'
+          +'<span class="gst-tool-hint">跑腿 '+(r.p!==''?'¥'+money(r.p):'—')+' · 闪送 '+(r.e!==''?'¥'+money(r.e):'—')+'</span>'
+          +'</div>';
+      }
+      h+='</div>';
+    }
+    box.innerHTML=h;
+  }
+  function dupMerge(i){
+    var g=_dupGroups[i]; if(!g) return;
+    var sel=$('gstDupSel_'+i);
+    var keepOwner=sel?sel.value:(g.rows[0]&&g.rows[0].owner);
+    if(!keepOwner) return;
+    var base=g.rows[0], keep=null;
+    for(var j=0;j<g.rows.length;j++){ if(g.rows[j].owner===keepOwner){ keep=g.rows[j]; break; } }
+    var keepAddr=keep?keep.a:base.a;
+    addAddr(keepOwner, keepAddr, keep?keep.p:base.p, keep?keep.e:base.e);
+    for(var k=0;k<g.rows.length;k++){
+      var r=g.rows[k];
+      if(r.owner===keepOwner && r.a===keepAddr) continue;
+      addrDeleteRow(r.owner, r.a);
+    }
+    renderAddr(); renderList();
+    toast('已把这条地址归到「'+keepOwner+'」名下');
+  }
+  function dupClean(i){
+    var g=_dupGroups[i]; if(!g) return;
+    if(!confirm('只保留第一条，删除其余 '+Math.max(0,g.rows.length-1)+' 条相同地址？\n会同时删除本机和云端。')) return;
+    var keep=g.rows[0];
+    for(var k=1;k<g.rows.length;k++) addrDeleteRow(g.rows[k].owner, g.rows[k].a);
+    renderAddr(); renderList();
+    toast('已清理重复地址，保留「'+keep.owner+'」那条');
+  }
+
   /* 加工数组 ←→ 文本：每行「名称 金额」（金额可省略） */
   function procTextOf(arr){
     var out=[], i, p, nm;
@@ -8612,6 +9089,11 @@ var Guest=(function(){
     renderCommon:renderCommon, newCommon:newCommon, editCommon:editCommon, saveCommon:saveCommon,
     previewCommon:previewCommon, reuseCommon:reuseCommon, delCommon:delCommon,
     renderDaily:renderDaily, refreshDaily:refreshDaily,
+    setMode:setMode, foldToggle:foldToggle,
+    renderAddr:renderAddr, addrNew:addrNew, addrSave:addrSave, addrDup:addrDup,
+    addrSel:addrSel, addrSelAll:addrSelAll, addrRename:addrRename, addrPrice:addrPrice,
+    addrDel:addrDel, addrBatchPrice:addrBatchPrice, addrBatchDel:addrBatchDel,
+    dupMerge:dupMerge, dupClean:dupClean,
     renderHistory:renderHistory, setMonth:setMonth, clearMonth:clearMonth,
     exportBill:exportBill, togglePaid:togglePaid
   };
@@ -14108,10 +14590,13 @@ $('btnSave').onclick=function(){
     if(!a){ toastErr('请先填写地址'); $('fAddr').focus(); return; }
     if(!$('fName').value.trim()){ toastErr('请先填写姓名'); $('fName').focus(); return; }
     var pt=$('fAddrPt').value.trim(), ex=$('fAddrEx').value.trim();
-    addAddr($('fName').value, a, pt, ex);
+    /* 姓名带后缀（如「凌菁璐 方一」）时，地址存到真正的归属人名下，避免同一地址存多份 */
+    var owner=addrWriteOwner($('fName').value);
+    addAddr(owner, a, pt, ex);
     $('fAddr').value=''; $('fAddrPt').value=''; $('fAddrEx').value='';
     renderAddrMenu(); addrSummary();
-    toast('已保存该地址（'+a+'）');
+    toast(owner===String($('fName').value||'').trim() ? ('已保存该地址（'+a+'）')
+         : ('已保存到「'+owner+'」名下共享：'+a));
   };
   $('addrFold').onclick=function(){ addrFold(); };
   $('addrClear').onclick=function(){
@@ -14120,24 +14605,28 @@ $('btnSave').onclick=function(){
     toast('已清空地址栏');
   };
   $('addrMenu').addEventListener('input',function(e){
-    /* 改价：在清单里直接改跑腿/闪送价，input 时实时保存（mousedown 读不到已改的值） */
+    /* 改价：在清单里直接改跑腿/闪送价，input 时实时保存（mousedown 读不到已改的值）
+       ⚠ 清单里可能混有「共享地址」（属于别的客人），必须按行上的 data-owner 写回，
+       不能再用行号去索引当前姓名的列表，否则会改错人。 */
     var pi=e.target.closest('[data-pt]'), ei=e.target.closest('[data-ex]');
     if(pi||ei){
-      var idx=+(pi?pi.getAttribute('data-pt'):ei.getAttribute('data-ex'));
-      var list=addrsOf($('fName').value.trim());
-      if(!list[idx]) return;
-      addAddr($('fName').value.trim(), list[idx].a,
-        pi?pi.value:list[idx].p, ei?ei.value:list[idx].e);
+      var row=e.target.closest('.arow');
+      var own=row?row.getAttribute('data-owner'):'';
+      var ae=row?row.querySelector('.aedit'):null;
+      var addrTxt=ae?ae.value.trim():'';
+      if(!own||!addrTxt) return;
+      var cur=addrsOf(own).filter(function(x){ return x.a===addrTxt; })[0]||{};
+      addAddr(own, addrTxt, pi?pi.value:cur.p, ei?ei.value:cur.e);
       toast('已保存该地址价格');
       return;
     }
     /* 改地址文字：就地改名（不重排，避免输入时行号漂移）；失焦时再整表刷新 */
     var ed=e.target.closest('[data-edit]');
     if(ed){
-      var ei2=+ed.getAttribute('data-edit');
-      var L2=addrsOf($('fName').value.trim());
-      if(!L2[ei2]) return;
-      if(renameAddr($('fName').value.trim(), L2[ei2].a, ed.value)) toast('已保存该地址');
+      var row2=e.target.closest('.arow');
+      var own2=row2?row2.getAttribute('data-owner'):'';
+      if(!own2) return;
+      if(renameAddr(own2, ed.getAttribute('data-old')||'', ed.value)) toast('已保存该地址');
       return;
     }
   });
@@ -14149,14 +14638,16 @@ $('btnSave').onclick=function(){
     var del=e.target.closest('[data-del]');
     if(del){
       e.preventDefault();
-      var L=addrsOf($('fName').value.trim());
-      var k=+del.getAttribute('data-del');
-      if(!L[k]) return;
-      if(!confirm('删除地址「'+L[k].a+'」？\n会同时删除本机和云端数据库里的这个地址，不影响历史处方。')) return;
-      delAddr($('fName').value.trim(), L[k].a);
-      if($('fAddr').value.trim()===L[k].a) $('fAddr').value='';
+      var row=e.target.closest('.arow');
+      var own=row?row.getAttribute('data-owner'):'';
+      var ae=row?row.querySelector('.aedit'):null;
+      var addr=ae?ae.value.trim():'';
+      if(!own||!addr) return;
+      if(!confirm('删除地址「'+addr+'」？\n会同时删除本机和云端「'+own+'」名下的这条地址，不影响历史处方。')) return;
+      delAddr(own, addr);
+      if($('fAddr').value.trim()===addr) $('fAddr').value='';
       renderAddrMenu();
-      toast('已删除地址：'+L[k].a);
+      toast('已删除地址：'+addr);
       return;
     }
     var cp=e.target.closest('[data-copy]');
