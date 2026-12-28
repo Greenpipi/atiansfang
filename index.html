@@ -2627,6 +2627,13 @@ input,select,textarea,button{
 .dtable.dprice tbody td.low{color:#e07b00!important;font-weight:700}
 /* 分组字母与药名首列左缘对齐（上面 dprice 的 4px 会盖掉分组行的 10px） */
 .dtable.dprice tbody tr.dgroup td{padding-left:9px!important}
+/* 目录只剩「药名」一列后，它同时命中全局的「最后一列右对齐」规则（.dtable td:last-child），
+   导致药名被右对齐。这里用更高特异度强制左对齐（2026-12-28 用户要求）。 */
+.dtable.dprice thead th,
+.dtable.dprice thead th:last-child,
+.dtable.dprice tbody td,
+.dtable.dprice tbody td:last-child,
+.dtable.dprice tbody tr.dgroup td{text-align:left!important}
 
 /* ---- ④ 清单表：全部居中 + 单位列不再被压窄（2026-10-07 18:13）----
    ⚠ 改前实测（容器 294px，table-layout:fixed）三个问题：
