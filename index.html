@@ -16137,6 +16137,7 @@ var WPlan = (function(){
       + '<span class="wp-sub wp-sub-sum" id="wpSub-' + b.id + '">' + blockSubHtml(b) + '</span>'
       + '<span class="spacer"></span>'
       + '<label class="wp-ck"><input type="checkbox"' + (b.saveCommon ? ' checked' : '') + ' onchange="WPlan.setBlockSaveCommon(\'' + b.id + '\',this.checked)">存为药方</label>'
+      + '<button class="btn ' + (b.fy ? 'danger ' : '') + 'sm" type="button" title="发药后本小订单成交价会更新为该客人的最新价" onclick="WPlan.toggleBlockFy(\'' + b.id + '\')">' + (b.fy ? '取消发药' : '发药') + '</button>'
       + '<button class="btn sm" type="button" onclick="WPlan.exportBlockImage(\'' + b.id + '\')">导图</button>'
       + '<button class="btn danger sm" type="button" onclick="WPlan.delBlock(\'' + b.id + '\')">删除药方</button>'
       + '</div>'
@@ -17041,11 +17042,31 @@ var WPlan = (function(){
   function setDate(v){ var o = curOrder(); if(!o) return; o.date = v || ''; saveDebounced(); }
   function toggleFy(){
     var o = curOrder(); if(!o) return;
-    var on = !o.fy;
+    var on = !o.fy, i;
     o.fy = on ? '1' : '';
     /* 只有在「标记发药」时才把本单成交价沉淀为历史成交价与客人专属价 */
     if(on) recordDealHistory(o);
-    save(); renderFoot(); toast(on ? '已标记发药（成交价已记入历史）' : '已取消发药');
+    for(i=0;i<(o.blocks||[]).length;i++){ if(o.blocks[i]) o.blocks[i].fy = on ? '1' : ''; }
+    save(); renderBlocks(); renderFoot(); toast(on ? '已标记发药（成交价已记入历史）' : '已取消发药');
+  }
+  /* 单个小订单发药 / 取消：发药时只把这一块的成交价写进客人价格，
+     之后同一大订单里新增的小订单会自动使用最新价 */
+  function toggleBlockFy(bid){
+    var o = curOrder(), b = blockById(bid); if(!o || !b) return;
+    var on = !b.fy, i;
+    if(on){
+      var ok = recordBlockDeal(o, b);
+      b.fy = '1';
+      var all = (o.blocks || []).length > 0;
+      for(i=0;i<o.blocks.length;i++){ if(!o.blocks[i].fy){ all = false; break; } }
+      o.fy = all ? '1' : '';
+      save(); renderBlocks(); renderFoot();
+      toast(ok ? '已发药，该客人价格已按本单更新' : '已标记发药');
+    }else{
+      b.fy = ''; o.fy = '';
+      save(); renderBlocks(); renderFoot();
+      toast('已取消该小订单发药');
+    }
   }
 
   /* ================= 成交价历史（仅发药时落库） =================
@@ -17055,11 +17076,23 @@ var WPlan = (function(){
      未标记发药的订单只是草稿，不写任何历史。 */
   function recordDealHistory(o){
     if(!o || o.dealLogged) return false;
+    var ok = writeDealPrices(o, o.blocks || []);
+    if(ok) o.dealLogged = String(o.no || '') + '|' + (String(o.date || '') || today());
+    return ok;
+  }
+  /* 单个小订单发药：只把这一块的成交价写进客人价格，之后同单新增的小订单自动用最新价 */
+  function recordBlockDeal(o, b){
+    if(!o || !b) return false;
+    var ok = writeDealPrices(o, [b]);
+    if(ok) b.dealLogged = String(o.no || '') + '|' + (String(b.date || o.date || '') || today()) + '|' + String(b.id || '');
+    return ok;
+  }
+  function writeDealPrices(o, blockList){
     var guest = String(o.guest || '').trim() || '未命名客人';
     var dstr = String(o.date || '') || today();
     var rows = [], logs = [], seen = {}, i, j, b, it;
-    for(i=0;i<(o.blocks||[]).length;i++){
-      b = o.blocks[i];
+    for(i=0;i<(blockList||[]).length;i++){
+      b = blockList[i];
       if(b && b.retail) continue;      /* 零售价药方不计入该客人的专属价历史 */
       for(j=0;j<(b.items||[]).length;j++){
         it = b.items[j];
@@ -17103,7 +17136,6 @@ var WPlan = (function(){
         console.warn('成交价历史写库失败:', e && e.message);
       });
     }
-    o.dealLogged = String(o.no || '') + '|' + dstr;
     return true;
   }
 
@@ -18887,7 +18919,7 @@ var WPlan = (function(){
     exportOrderImage: exportOrderImage, exportBlockImage: exportBlockImage,
     payView: payView, payShowAmt: payShowAmt, printPayList: printPayList,
     setBlockDate: setBlockDate, setBlockShip: setBlockShip, setBlockShipFee: setBlockShipFee, setBlockSaveCommon: setBlockSaveCommon,
-    setGuest: setGuest, commitGuest: commitGuest, setDate: setDate, toggleFy: toggleFy, addBlock: addBlock, delBlock: delBlock,
+    setGuest: setGuest, commitGuest: commitGuest, setDate: setDate, toggleFy: toggleFy, toggleBlockFy: toggleBlockFy, addBlock: addBlock, delBlock: delBlock,
     toggleFold: toggleFold, sortBlocks: sortBlocks, toggleFoldAll: toggleFoldAll,
     addRetailBlock: addRetailBlock,
     priceHover: priceHover, priceLeave: priceLeave, openDrugPeek: openDrugPeek, closeDrugPeek: closeDrugPeek,
