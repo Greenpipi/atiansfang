@@ -5020,6 +5020,7 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
               <div class="dm-tools">
                 <button type="button" id="dmAdd" class="pri">添加</button>
                 <button type="button" id="dmDel" class="mini">删 除</button>
+                <button type="button" id="dmStockReport" class="mini">库存月报</button>
                 <button type="button" id="dmExpDrug" class="mini">导出明细</button>
                 <button type="button" id="dmExpStock" class="mini">导出库存</button>
               </div>
@@ -5369,6 +5370,79 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
             <button type="button" id="ddSave" class="pri">保存详情</button>
           </div>
         </div>
+      </div>
+
+      <!-- ================= 库存月报（进销存）：每月 进货 / 日常药方消耗 / 大订单消耗 =================
+           期初、期末按「当前库存 − 之后各月净变动」倒推；只统计已发药的处方/小订单。 -->
+      <div class="modal" id="mStockReport">
+        <div class="dlg stk-dlg">
+          <header>库存月报<span class="spacer"></span><span class="x" data-close>✕</span></header>
+          <div class="body">
+            <div class="stk-bar">
+              <label>月份 <select id="stkMonth"></select></label>
+              <label class="stk-chk"><input type="checkbox" id="stkAll"> 显示全部药材</label>
+              <label class="stk-chk"><input type="checkbox" id="stkIncFa"> 日常处方含未发药</label>
+              <span class="stk-sp"></span>
+              <input id="stkSearch" class="stk-search" placeholder="搜索药名 / 拼音" autocomplete="off">
+              <button type="button" class="mini" id="stkExport">导出 CSV</button>
+            </div>
+            <div class="stk-hint" id="stkHint"></div>
+            <div class="stk-wrap">
+              <table class="stk-tbl">
+                <colgroup>
+                  <col style="width:190px"><col style="width:58px"><col style="width:96px">
+                  <col style="width:96px"><col style="width:96px"><col style="width:96px">
+                  <col style="width:96px"><col style="width:100px">
+                </colgroup>
+                <thead><tr>
+                  <th class="c-nm">药材</th><th>单位</th>
+                  <th class="c-num">期初</th><th class="c-num">进货</th>
+                  <th class="c-num">日常消耗</th><th class="c-num">大单消耗</th>
+                  <th class="c-num">期末</th><th class="c-num">当前库存</th>
+                </tr></thead>
+                <tbody id="stkBody"></tbody>
+              </table>
+            </div>
+            <div class="stk-foot" id="stkFoot"></div>
+          </div>
+        </div>
+        <style>
+          .stk-dlg{width:1000px;max-width:96vw}
+          .stk-dlg>.body{padding:18px 22px 20px;display:flex;flex-direction:column;gap:10px;min-height:0}
+          .stk-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+          .stk-bar label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--neutral-5);white-space:nowrap}
+          .stk-bar select{height:32px;min-width:118px;box-sizing:border-box;padding:0 10px;font-family:inherit;font-size:13px;
+            color:var(--neutral-title);background:var(--n-white);border:1px solid var(--neutral-3);border-radius:8px}
+          .stk-bar select:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
+          .stk-chk{cursor:pointer;user-select:none}
+          .stk-chk input{width:14px!important;height:14px!important;min-height:0!important;margin:0!important}
+          .stk-sp{flex:1}
+          .stk-search{width:200px;height:32px;box-sizing:border-box;padding:0 11px;font-size:12px;font-family:inherit;
+            color:var(--neutral-title);background:var(--n-white);border:1px solid var(--neutral-3);border-radius:8px}
+          .stk-search:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
+          .stk-hint{font-size:11px;line-height:1.6;color:var(--neutral-4)}
+          .stk-wrap{flex:1 1 0;min-height:240px;max-height:56vh;overflow:auto;background:var(--n-white);
+            border:1px solid var(--neutral-2);border-radius:10px}
+          .stk-tbl{width:100%;border-collapse:collapse;table-layout:fixed;min-width:860px}
+          .stk-tbl thead th{position:sticky;top:0;z-index:2;height:36px;padding:0 10px!important;
+            text-align:center!important;font-size:12px;font-weight:700;color:var(--neutral-6);
+            background:#f1f2ef!important;border:none!important;border-bottom:1px solid #e3e4e1!important;white-space:nowrap}
+          .stk-tbl thead th.c-nm{text-align:left!important;position:sticky;left:0;z-index:5;background:#f1f2ef!important}
+          .stk-tbl tbody td{height:36px;padding:0 10px!important;border:none!important;
+            border-bottom:1px solid #eceee9!important;font-size:12.5px;white-space:nowrap;text-align:left!important;
+            color:var(--neutral-ink);font-variant-numeric:tabular-nums}
+          .stk-tbl tbody td.c-nm{position:sticky;left:0;z-index:2;background:var(--n-white);box-shadow:1px 0 0 #e3e4e1;
+            overflow:hidden;text-overflow:ellipsis;max-width:190px}
+          .stk-tbl tbody tr:hover td{background:#f3f6f3}
+          .stk-tbl tbody tr:hover td.c-nm{background:#f3f6f3}
+          .stk-tbl tbody td.c-num{text-align:right!important}
+          .stk-tbl tbody td.zero{color:#b8bdc6}
+          .stk-tbl tbody td.neg{color:#c0392b;font-weight:700}
+          .stk-tbl tbody td.add{color:#15803d}
+          .stk-empty{padding:26px 10px!important;text-align:center!important;color:var(--neutral-4);font-size:13px}
+          .stk-foot{font-size:12px;color:var(--neutral-5);line-height:1.7}
+          .stk-foot b{color:var(--neutral-6)}
+        </style>
       </div>
 
       <section class="page" data-page="guest">
@@ -13733,6 +13807,285 @@ var Drug=(function(){
            ddGuestPriceChange:ddGuestPriceChange, ddGuestRateChange:ddGuestRateChange,
            ddMarkLow:ddMarkLow };
 })();
+/* =====================================================================
+   库存月报（进销存）
+   ---------------------------------------------------------------------
+   数据口径：
+     · 进货 = 进货单里「已入库」的条目，按条目进货日期(item.dt)归月；
+     · 日常消耗 = 日常处方（allRx）按处方日期归月，数量 = 单付量 × 剂数；
+     · 大单消耗 = 药方打印订单（rx_wplan_v1）里已发药的小订单，数量 = 条目量 × 付数。
+   单位统一折算到该药的库存单位（g / kg / 斤 可互换；个 / 盒 等单独成行）。
+   期初/期末没有历史库存快照，只能倒推：
+     期末(M) = 当前库存 − Σ(第 M 月之后到现在的净变动)
+     期初(M) = 期末(M) − (进货(M) − 消耗(M))
+   所以早期若没有维护库存，倒推值只作参考；负数会标红。
+   ===================================================================== */
+var StockReport=(function(){
+  var M='';            /* 当前月份 YYYY-MM */
+  var ALL=false;       /* 显示全部药材 */
+  var INCFA=false;     /* 日常处方含未发药 */
+  var KW='';           /* 药名筛选 */
+  var _ev=null;        /* {月份: {key: {p,d,b}}} */
+  var _meta={};        /* key → {name, unit} */
+  var _money={};       /* 月份 → 进货金额 */
+  var _built=false;
+  var _loading=false;
+
+  function normU(u){ return String(normUnit(String(u==null?'':u).trim()||'g')); }
+  function sameDim(a,b){ return uKey(a)===uKey(b) || (isWU(a)&&isWU(b)); }
+  function nameKey(nm){ return String(nm||'').trim().toLowerCase(); }
+  function numOrNull(v){ if(v==null||v==='') return null; var x=parseFloat(v); return isFinite(x)?x:null; }
+  function r3(x){ return Math.round((parseFloat(x)||0)*1000)/1000; }
+  function fmtQ(x){ if(x==null) return '—'; var v=r3(x); return String(v); }
+  function ymOf(s){ var m=String(s||'').match(/^(\d{4})-(\d{2})/); return m?(m[1]+'-'+m[2]):''; }
+  function monthNow(){ return today().slice(0,7); }
+
+  /* 进货条目折算到库存单位：优先用进货单落库时算好的 su/sq */
+  function purchaseQtyUnit(it, d){
+    if(it && it.su!=null && it.su!=='' && it.sq!=null && it.sq!==''){
+      return {qty:parseFloat(it.sq)||0, unit:normU(it.su)};
+    }
+    var u=normU(it&&it.unit), q=parseFloat(it&&it.qty)||0;
+    if(d){
+      var bu=normU(d.u||'g');
+      if(sameDim(u,bu)) return {qty:q*unitCoef(bu,u), unit:bu};   /* 数量换算：kg→g 要 ×1000 */
+    }
+    return {qty:q, unit:u};
+  }
+  /* 同一味药的一个库存单位桶：重量单位合并到主单位；个/盒等按「药名|单位」独立 */
+  function bucketOf(name, unit){
+    var d=findDrug(name);
+    var nm=d?String(d.n):String(name||'').trim();
+    var u=normU(unit), bu=d?normU(d.u||'g'):'g';
+    var key, dispU;
+    if(d && sameDim(u,bu)){ key=nameKey(nm); dispU=bu; }
+    else { key=nameKey(nm)+'|'+uKey(u); dispU=uKey(u); }
+    if(!_meta[key]) _meta[key]={name:nm, unit:dispU};
+    return {key:key, name:nm, unit:dispU};
+  }
+  function add(ev, mm, key, f, qty){
+    if(!mm || !key || !(qty>0)) return;
+    var m=ev[mm]||(ev[mm]={});
+    var b=m[key]||(m[key]={p:0,d:0,b:0});
+    b[f]+=qty;
+  }
+  /* 每月进货金额（元）：沿用进货单口径，数量按 kg × 元/kg */
+  function purchaseAmount(it){
+    var a=parseFloat(it&&it.amount);
+    if(isFinite(a)) return a;
+    var WK={g:0.001,'克':0.001,kg:1,'公斤':1,'千克':1,'斤':0.5,'市斤':0.5};
+    var f=WK[String((it&&it.unit)||'').trim()];
+    var kg=(f==null?(parseFloat(it&&it.qty)||0):(parseFloat(it&&it.qty)||0)*f);
+    return kg*(parseFloat(it&&it.cost)||0);
+  }
+
+  function build(){
+    var ev={}, meta={}; _meta=meta; _money={};
+    /* ---- ① 进货 ---- */
+    var st=(typeof Purchase!=='undefined' && Purchase._state)?Purchase._state:null;
+    var orders=(st&&st.orders)||[], logs=(st&&st.log)||[];
+    var stocked={}, hasLog=false, i, j;
+    for(i=0;i<logs.length;i++){ var ln=logs[i]; if(ln&&ln.purchase_no){ stocked[ln.purchase_no]=1; hasLog=true; } }
+    for(i=0;i<orders.length;i++){
+      var o=orders[i]; if(!o) continue;
+      var note=String(o.note||'');
+      if(note==='__draft__') continue;                       /* 草稿没入库 */
+      if(hasLog && !stocked[o.no]) continue;                 /* 只导入价格、没入库的单不算 */
+      if(!hasLog && note==='__hist__') continue;
+      var items=o.items||[];
+      for(j=0;j<items.length;j++){
+        var it=items[j]; if(!it||!String(it.name||'').trim()) continue;
+        var dt=ymOf(it.dt||o.dt) || ymOf(o.no&&String(o.no).replace(/^PF-/,'')+'-01');
+        if(!dt) continue;
+        var d=findDrug(it.name);
+        var qu=purchaseQtyUnit(it, d);
+        if(!(qu.qty>0)) continue;
+        var b=bucketOf(it.name, qu.unit);
+        add(ev, dt, b.key, 'p', qu.qty);
+        _money[dt]=(_money[dt]||0)+purchaseAmount(it);
+      }
+    }
+    /* ---- ② 日常药方消耗 ---- */
+    var rx=[];
+    try{ rx=allRx()||[]; }catch(e){ rx=[]; }
+    for(i=0;i<rx.length;i++){
+      var r=rx[i]; if(!r) continue;
+      var mm=ymOf(r.dt);
+      if(!mm) continue;
+      if(!INCFA && String(r.fy||'').indexOf('发')<0) continue;
+      var its=[];
+      try{ its=parseItems(r.m||''); }catch(e){ its=[]; }
+      var mul=Math.max(1,Math.round(parseFloat(r.j)||1));    /* 剂数 */
+      for(j=0;j<its.length;j++){
+        var x=its[j]; if(!x||!x.name||x.zibei) continue;
+        var q=parseFloat(x.qty)||0; if(!(q>0)) continue;
+        var u2=normU(x.unit||'g'), dr=findDrug(x.name);
+        var bu2=dr?normU(dr.u||'g'):'g';
+        var qq=q*mul, tu=u2;
+        if(dr && sameDim(u2,bu2)){ qq=qq*unitCoef(bu2,u2); tu=bu2; }
+        var b2=bucketOf(dr?dr.n:x.name, tu);
+        add(ev, mm, b2.key, 'd', qq);
+      }
+    }
+    /* ---- ③ 药方大订单消耗（已发药的小订单） ---- */
+    var wos=[];
+    try{ wos=JSON.parse(RX_STORE.getItem('rx_wplan_v1')||'[]')||[]; }catch(e){ wos=[]; }
+    for(i=0;i<wos.length;i++){
+      var wo=wos[i]; if(!wo) continue;
+      var blocks=wo.blocks||[];
+      for(j=0;j<blocks.length;j++){
+        var b3=blocks[j]; if(!b3) continue;
+        if(!(wo.fy || b3.fy)) continue;                      /* 未发药不算 */
+        var mm3=ymOf(b3.date||wo.date);
+        if(!mm3) continue;
+        var mul3=b3.qtyAbs?1:(parseFloat(b3.doses)||1);
+        var its3=b3.items||[];
+        for(var k=0;k<its3.length;k++){
+          var it3=its3[k]; if(!it3||it3.zibei||!String(it3.name||'').trim()) continue;
+          var q3=parseFloat(it3.qty)||0; if(!(q3>0)) continue;
+          var u3=normU(it3.du||it3.unit||'g'), d3=findDrug(it3.name);
+          var bu3=d3?normU(d3.u||'g'):'g';
+          var qq3=q3*mul3, tu3=u3;
+          if(d3 && sameDim(u3,bu3)){ qq3=qq3*unitCoef(bu3,u3); tu3=bu3; }
+          var b4=bucketOf(d3?d3.n:it3.name, tu3);
+          add(ev, mm3, b4.key, 'b', qq3);
+        }
+      }
+    }
+    _ev=ev; _built=true;
+  }
+  /* 某桶的当前库存（主单位优先 d.st，取不到再读 units 镜像；其它规格读 units） */
+  function stockNow(key){
+    var m=_meta[key]; if(!m) return null;
+    var d=findDrug(m.name); if(!d) return null;
+    var v=(uKey(d.u||'g')===uKey(m.unit))?numOrNull(d.st):null;
+    if(v!=null) return v;
+    var un=d.un||[];
+    for(var i=0;i<un.length;i++){ if(uKey(un[i].unit)===uKey(m.unit)) return numOrNull(un[i].stock); }
+    return v;
+  }
+  function months(){
+    var set={}, k, mm;
+    for(mm in _ev){ set[mm]=1; }
+    set[monthNow()]=1;
+    var arr=[]; for(k in set) arr.push(k);
+    arr.sort(); return arr;
+  }
+  function calc(){
+    var nowM=monthNow(), rows=[], total={pn:0,dn:0,bn:0,amt:_money[M]||0};
+    var keys={}, k, mm;
+    for(mm in _ev){ for(k in _ev[mm]) keys[k]=1; }
+    for(k in keys){
+      var p=0,dq=0,bq=0,after=0;
+      for(mm in _ev){
+        var cell=_ev[mm][k]; if(!cell) continue;
+        if(mm===M){ p+=cell.p; dq+=cell.d; bq+=cell.b; }
+        else if(mm>M && mm<=nowM){ after+=(cell.p-cell.d-cell.b); }
+      }
+      var m=_meta[k]; if(!m) continue;
+      var cons=dq+bq;
+      if(!ALL && !(p||cons)) continue;
+      if(KW){
+        var hay=(m.name+' '+(m.unit||'')).toLowerCase();
+        if(hay.indexOf(KW)<0) continue;
+      }
+      var stock=stockNow(k);
+      var end=(stock==null)?null:stock-after;
+      var start=(end==null)?null:end-(p-cons);
+      rows.push({key:k, name:m.name, unit:m.unit, p:p, d:dq, b:bq, cons:cons,
+                 start:start, end:end, stock:stock});
+      if(p>0) total.pn++;
+      if(dq>0) total.dn++;
+      if(bq>0) total.bn++;
+    }
+    rows.sort(function(a,b){
+      if(b.cons!==a.cons) return b.cons-a.cons;
+      if(b.p!==a.p) return b.p-a.p;
+      return a.name.localeCompare(b.name,'zh-Hans-CN');
+    });
+    return {rows:rows, total:total};
+  }
+  function cellQ(v, cls){
+    var s=fmtQ(v);
+    var c=(cls||'');
+    if(v==null) c+=' zero';
+    else if(v<0) c+=' neg';
+    return '<td class="c-num'+c+'">'+esc(s)+'</td>';
+  }
+  function render(){
+    var box=$('stkBody'); if(!box) return;
+    if(!_built){ build(); }
+    var res=calc(), rows=res.rows, h='';
+    for(var i=0;i<rows.length;i++){
+      var x=rows[i];
+      h+='<tr><td class="c-nm" title="'+esc(x.name)+'">'+esc(x.name)+'</td>'
+        +'<td>'+esc(x.unit)+'</td>'
+        +cellQ(x.start)
+        +'<td class="c-num'+(x.p>0?' add':' zero')+'">'+esc(fmtQ(x.p))+'</td>'
+        +'<td class="c-num'+(x.d>0?'':' zero')+'">'+esc(fmtQ(x.d))+'</td>'
+        +'<td class="c-num'+(x.b>0?'':' zero')+'">'+esc(fmtQ(x.b))+'</td>'
+        +cellQ(x.end)
+        +cellQ(x.stock)
+        +'</tr>';
+    }
+    box.innerHTML=h||'<tr><td colspan="8" class="stk-empty">'+(KW?'没有匹配的药材':'该月没有进货 / 已发药消耗记录')+'</td></tr>';
+    var t=res.total;
+    $('stkFoot').innerHTML='本月：进货 <b>'+t.pn+'</b> 味 · 日常消耗 <b>'+t.dn+'</b> 味 · 大单消耗 <b>'+t.bn+'</b> 味'
+      +' · 进货金额 <b>¥'+money(t.amt||0)+'</b> · 共列出 <b>'+rows.length+'</b> 味'
+      +(KW?'（已按「'+esc(KW)+'」筛选）':'');
+    var hint='消耗只算已发药（日常处方'+(INCFA?'，当前含未发药':'')+'；大订单只算已发药的小订单）。期初 / 期末按当前库存倒推，早期库存若未维护仅供参考。';
+    $('stkHint').textContent=hint;
+  }
+  function fillMonths(){
+    var sel=$('stkMonth'); if(!sel) return;
+    var arr=months(), h='';
+    for(var i=arr.length-1;i>=0;i--){
+      var mm=arr[i], lab=mm.slice(0,4)+'年'+(+mm.slice(5,7))+'月'+(mm===monthNow()?'（本月）':'');
+      h+='<option value="'+mm+'"'+(mm===M?' selected':'')+'>'+lab+'</option>';
+    }
+    sel.innerHTML=h;
+    if(!M || arr.indexOf(M)<0) M=arr[arr.length-1]||monthNow();
+    sel.value=M;
+  }
+  function ensurePurchases(){
+    var st=(typeof Purchase!=='undefined')?Purchase._state:null;
+    if(st && st.orders && st.orders.length) return Promise.resolve();
+    if(typeof Purchase!=='undefined' && Purchase.ensure){
+      _loading=true;
+      return Purchase.ensure().then(function(){ _loading=false; _built=false; fillMonths(); render(); },
+        function(){ _loading=false; });
+    }
+    return Promise.resolve();
+  }
+  function bindOnce(){
+    if(bindOnce.done) return; bindOnce.done=true;
+    $('stkMonth').onchange=function(){ M=this.value; render(); };
+    $('stkAll').onchange=function(){ ALL=!!this.checked; render(); };
+    $('stkIncFa').onchange=function(){ INCFA=!!this.checked; build(); render(); };
+    $('stkSearch').oninput=function(){ KW=String(this.value||'').trim().toLowerCase(); render(); };
+    $('stkExport').onclick=function(){ exportCSV(); };
+  }
+  function exportCSV(){
+    var res=calc(), rows=res.rows, out=[];
+    for(var i=0;i<rows.length;i++){
+      var x=rows[i];
+      out.push({ '药材':x.name, '单位':x.unit, '期初':fmtQ(x.start), '进货':fmtQ(x.p),
+                 '日常消耗':fmtQ(x.d), '大单消耗':fmtQ(x.b), '期末':fmtQ(x.end), '当前库存':fmtQ(x.stock) });
+    }
+    if(!out.length){ try{ toast('没有可导出的数据'); }catch(e){} return; }
+    download('库存月报_'+M+'.csv', toCSV(out,['药材','单位','期初','进货','日常消耗','大单消耗','期末','当前库存']), 'text/csv');
+    try{ toast('已导出 '+out.length+' 味药的库存月报'); }catch(e){}
+  }
+  function open(){
+    if(!M) M=monthNow();
+    var m=$('mStockReport'); if(!m) return;
+    m.classList.add('on');
+    bindOnce();
+    _built=false; build(); fillMonths(); render();
+    ensurePurchases();
+  }
+  return { open:open, _build:build, _render:render, _calc:calc };
+})();
 /* ---------- 药物管理：行内编辑（inline edit） ----------
    默认每个单元格只渲染纯文本 <span>，表格里没有常驻输入框；
    点单元格 → 原地换成 <input>；失焦 / 回车保存并回到文本；Esc 取消恢复原值；
@@ -15163,6 +15516,8 @@ $('btnSave').onclick=function(){
     }
     download('库存.csv', toCSV(rows,['n','u','st','og']), 'text/csv');
   };
+  /* 库存月报：每月进货 / 日常药方 / 大订单消耗 → 期初期末 */
+  $('dmStockReport').onclick=function(){ StockReport.open(); };
   /* 药物详情抽屉（入口只保留在每行的「详情」按钮上） */
   $('ddClose').onclick=function(){ $('mDrugDetail').classList.remove('on'); };
   $('ddSave').onclick=function(){ Drug.ddSave(); };
