@@ -4863,9 +4863,10 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
           #purHistModal .pur-hist-plus:focus{ opacity:1; }
           #purHistModal .pur-hist-plus:hover{ background:var(--pri-soft,#eef6f0)!important; color:var(--pri-deep,#15803d)!important;
             border-color:var(--pri)!important; }
-          #purHistModal .pur-hist-ac{ position:fixed; z-index:9999;
+          /* 浮窗挂在 body 上（不在 #purHistModal 内），选择器不能再带弹窗前缀 */
+          .pur-hist-ac{ position:fixed; z-index:99999;
             background:var(--n-white); border:1px solid var(--neutral-3); border-radius:8px;
-            box-shadow:0 10px 28px rgba(0,0,0,.14); padding:6px; }
+            box-shadow:0 10px 28px rgba(0,0,0,.18); padding:6px; }
           .pur-hist-ac-bar{ padding:0 0 6px; }
           .pur-hist-ac-in{ width:100%; height:28px; box-sizing:border-box; padding:0 8px;
             font-family:inherit; font-size:12px; border:1px solid var(--neutral-3); border-radius:6px;
