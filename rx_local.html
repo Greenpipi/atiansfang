@@ -4704,15 +4704,15 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
                   </div>
                 </div>
                 <div class="pur-imp">
-                  <label class="wp-bi">导入到进货日期
-                    <input class="bi-in cal-input" type="text" readonly id="purImpDate" data-cal-mode="day" placeholder="选择日期">
-                  </label>
-                  <button class="btn sm" type="button" onclick="Purchase.openTextImport()">粘贴文本制表</button>
-                  <button class="btn sm" type="button" onclick="Purchase.openExcelImport()">导入Excel</button>
                   <button class="btn sm" type="button" onclick="Purchase.histOpen()">导入历史Excel</button>
-                  <input type="file" id="purFile" accept=".csv,.xls,.xlsx" style="display:none" onchange="Purchase.onExcelFile(this)">
                   <input type="file" id="purHistFile" accept=".csv,.xls,.xlsx" style="display:none" onchange="Purchase.histOnFile(this)">
-                  <span class="pur-imp-hint">「导入Excel」写进上面这个进货日期；「导入历史Excel」按月建单、按日期拆小订单</span>
+                  <span class="pur-imp-hint">按月建大单、按进货日期拆小订单；导入前逐行确认药材匹配</span>
+                </div>
+                <div class="wp-blocks-bar">
+                  <span class="wp-blocks-lb">小订单排序</span>
+                  <button class="btn sm" type="button" onclick="Purchase.sortBatches('asc')">日期升序 ↑</button>
+                  <button class="btn sm" type="button" onclick="Purchase.sortBatches('desc')">日期降序 ↓</button>
+                  <button class="btn sm" type="button" id="purFoldAllBtn" onclick="Purchase.toggleFoldAll()">全部折叠</button>
                 </div>
                 <div class="wp-blocks" id="purBlocks"></div>
                 <div class="wp-add"><button class="btn pri" type="button" onclick="Purchase.addBatch()">+ 添加小订单（按进货日期）</button></div>
@@ -4756,22 +4756,6 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
           </div>
         </div>
 
-        <!-- 进货单：粘贴文本制表 -->
-        <div class="modal" id="purTextModal">
-          <div class="pur-mw">
-            <div class="pur-mh">粘贴文本制表</div>
-            <div class="pur-mb">
-              <p class="pur-dt">把药材名 + 数量 + 单位粘贴进来，每行一味（如「黄芪 30g」或「黄芪 30 g」）；单价会自动带出最近进货价，可再手动改。</p>
-              <textarea id="purText" class="pur-ta" placeholder="黄芪 30g&#10;茯苓 15g&#10;当归 20g"></textarea>
-              <div id="purTextMsg" class="redhint"></div>
-            </div>
-            <div class="pur-ma">
-              <button type="button" class="mini" onclick="Purchase.closeTextImport()">取消</button>
-              <button type="button" class="pri" onclick="Purchase.doTextImport()">导入</button>
-            </div>
-          </div>
-        </div>
-
         <!-- 进货单：导入历史 Excel（按月建大单，按日期拆小订单，先审匹配再写库） -->
         <div class="modal" id="purHistModal">
           <div class="pur-mw wide">
@@ -4793,15 +4777,14 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
                 <table class="pur-hist-tbl">
                   <thead><tr>
                     <th class="c1">导入</th><th class="c2">进货日期</th><th class="c3">表格品名</th>
-                    <th class="c4">匹配药材</th><th class="c5">数量</th><th class="c6">单位</th>
-                    <th class="c7">单价/元kg</th><th class="c8">金额</th><th class="c9">匹配方式</th>
+                    <th class="c4">关联药材（可多个）</th><th class="c5">数量</th><th class="c6">单位</th>
+                    <th class="c7">单价/元kg</th><th class="c8">金额</th><th class="c9">状态</th>
                   </tr></thead>
                   <tbody id="purHistBody"></tbody>
                 </table>
               </div>
-              <datalist id="purHistDrugs"></datalist>
               <div id="purHistMsg" class="redhint"></div>
-              <p class="pur-dt pur-hist-note">不勾「写入库存」＝只记进货价历史，库存不动；入库状态显示「价格导入」。勾选后按审核通过的匹配写入库存并标「已入库」。</p>
+              <p class="pur-dt pur-hist-note">同名药材会自动关联多个（每个都会写入进价历史）；下拉里没有的药可直接「新建」。不勾「写入库存」＝只记进货价，库存不动。</p>
             </div>
             <div class="pur-ma">
               <button type="button" class="mini" onclick="Purchase.histCancel()">取消</button>
@@ -4831,34 +4814,60 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
           .pur-dh{ margin:8px 0 0; font-size:13px; font-weight:600; color:var(--neutral-title); }
           .pur-dl{ margin:6px 0 0; padding-left:18px; font-size:13px; color:var(--neutral-6); line-height:1.9; }
           .pur-dl b{ color:var(--pri-deep); }
-          .pur-mw.wide{ width:min(1120px,94vw); }
+          .pur-mw.wide{ width:min(1340px,96vw); }
           .pur-hist-bar{ display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin:0 0 10px; font-size:12px; color:var(--neutral-6); }
           .pur-hist-y{ width:70px; height:28px; box-sizing:border-box; padding:0 6px; font-family:inherit; font-size:12px;
             border:1px solid var(--neutral-3); border-radius:6px; background:var(--n-white); color:var(--neutral-title); }
           .pur-hist-chk{ display:flex; align-items:center; gap:5px; cursor:pointer; }
           .pur-hist-stat{ margin-left:auto; font-weight:600; color:var(--pri-deep); }
-          .pur-hist-wrap{ max-height:56vh; overflow:auto; border:1px solid var(--neutral-2); border-radius:8px; }
-          .pur-hist-tbl{ width:100%; border-collapse:collapse; font-size:12px; }
-          .pur-hist-tbl th{ position:sticky; top:0; z-index:1; background:var(--neutral-0,#fbfbfa); text-align:left;
-            font-weight:600; color:var(--neutral-6); padding:7px 8px; border-bottom:1px solid var(--neutral-2); white-space:nowrap; }
-          .pur-hist-tbl td{ padding:5px 8px; border-bottom:1px solid var(--neutral-1,#f0f0ee); vertical-align:middle; }
-          .pur-hist-tbl .c1{ width:44px; text-align:center; }
-          .pur-hist-tbl .c5,.pur-hist-tbl .c7,.pur-hist-tbl .c8{ text-align:right; white-space:nowrap; }
-          .pur-hist-tbl .c9{ white-space:nowrap; color:var(--neutral-5,#8a8f98); }
+          .pur-hist-wrap{ max-height:58vh; overflow:auto; border:1px solid var(--neutral-2); border-radius:8px; }
+          .pur-hist-tbl{ border-collapse:collapse; font-size:12px; width:100%; min-width:1180px; table-layout:auto; }
+          .pur-hist-tbl th{ position:sticky; top:0; z-index:2; background:var(--neutral-0,#fbfbfa); text-align:left;
+            font-weight:600; color:var(--neutral-6); padding:7px 10px; border-bottom:1px solid var(--neutral-2); white-space:nowrap; }
+          .pur-hist-tbl td{ padding:5px 10px; border-bottom:1px solid var(--neutral-1,#f0f0ee); vertical-align:middle; white-space:nowrap; }
+          .pur-hist-tbl .c1{ width:46px; text-align:center; }
+          .pur-hist-tbl .c2{ width:104px; }
+          .pur-hist-tbl .c3{ width:130px; }
+          .pur-hist-tbl .c4{ width:340px; }
+          .pur-hist-tbl .c5{ width:70px; text-align:right; }
+          .pur-hist-tbl .c6{ width:56px; }
+          .pur-hist-tbl .c7{ width:88px; text-align:right; }
+          .pur-hist-tbl .c8{ width:90px; text-align:right; }
+          .pur-hist-tbl .c9{ width:110px; color:var(--neutral-5,#8a8f98); }
           .pur-hist-tbl tr.pur-hist-m td{ background:var(--pri-soft,#eef6f0); font-weight:700; color:var(--pri-deep);
-            padding:8px; position:sticky; top:30px; }
+            padding:9px 10px; position:sticky; top:30px; z-index:1; }
           .pur-hist-m select{ height:26px; font-family:inherit; font-size:12px; margin-left:8px; border-radius:6px;
             border:1px solid var(--neutral-3); background:var(--n-white); color:var(--neutral-title); }
+          .pur-hist-tbl tr.pur-hist-d td{ background:var(--neutral-0,#fbfbfa); color:var(--neutral-6); font-weight:600;
+            padding:6px 10px 6px 26px; border-bottom:1px solid var(--neutral-2); }
           .pur-hist-tbl tr.ok td.c9{ color:#2e7d4f; }
           .pur-hist-tbl tr.warn{ background:#fff9e8; }
           .pur-hist-tbl tr.warn td.c9{ color:#a7720a; }
           .pur-hist-tbl tr.bad{ background:#fdeeee; }
           .pur-hist-tbl tr.bad td.c9{ color:var(--danger,#c0392b); }
           .pur-hist-tbl tr.off{ opacity:.45; }
-          .pur-hist-in{ width:100%; min-width:110px; height:26px; box-sizing:border-box; padding:0 6px;
+          .pur-hist-in{ width:100%; min-width:140px; height:26px; box-sizing:border-box; padding:0 6px;
             font-family:inherit; font-size:12px; border:1px solid var(--neutral-3); border-radius:6px;
             background:var(--n-white); color:var(--neutral-title); }
           .pur-hist-in:focus{ outline:none; border-color:var(--pri); box-shadow:0 0 0 2px var(--pri-soft); }
+          .pur-hist-pick{ display:flex; align-items:center; gap:4px; flex-wrap:nowrap; min-width:300px; }
+          .pur-hist-chip{ display:inline-flex; align-items:center; gap:4px; height:24px; padding:0 4px 0 8px;
+            border-radius:12px; background:var(--pri-soft,#eef6f0); color:var(--pri-deep,#15803d);
+            font-size:12px; white-space:nowrap; }
+          .pur-hist-chip i{ font-style:normal; opacity:.7; }
+          .pur-hist-chip button{ width:16px; height:16px; padding:0; border:0; border-radius:8px; cursor:pointer;
+            background:transparent; color:inherit; line-height:16px; font-size:13px; }
+          .pur-hist-chip button:hover{ background:rgba(0,0,0,.08); }
+          .pur-hist-ac{ position:fixed; z-index:9999; max-height:240px; overflow:auto; min-width:220px;
+            background:var(--n-white); border:1px solid var(--neutral-3); border-radius:8px;
+            box-shadow:0 10px 28px rgba(0,0,0,.14); padding:4px; }
+          .pur-hist-ac .it{ display:flex; align-items:center; justify-content:space-between; gap:12px;
+            padding:6px 8px; border-radius:6px; cursor:pointer; font-size:12px; white-space:nowrap; }
+          .pur-hist-ac .it:hover,.pur-hist-ac .it.on{ background:var(--pri-soft,#eef6f0); }
+          .pur-hist-ac .it b{ font-weight:600; color:var(--neutral-title); }
+          .pur-hist-ac .it span{ color:var(--neutral-5,#8a8f98); font-size:11px; }
+          .pur-hist-ac .new{ color:var(--pri-deep,#15803d); font-weight:600; }
+          .pur-hist-ac .new span{ display:block; color:var(--neutral-5,#8a8f98); font-weight:400; font-size:11px; }
           .pur-hist-note{ margin-top:10px; font-size:11px; }
         </style>
         <style>
@@ -19644,7 +19653,7 @@ var WPrint=(function(){
 var Purchase = (function(){
   /* 进货单：录单 → 库存累加 → 进价历史 → 建议价联动；删除可回滚库存。
      ⚠ 库存严格按「药名 + 单位」匹配：同一味药的 g 和 kg 是两条独立库存。 */
-  var S={orders:[], cur:null, sub:'list', search:'', log:[], del:null, pending:null, missing:[], fold:{},
+  var S={orders:[], cur:null, sub:'list', search:'', log:[], del:null, pending:null, missing:[], fold:{}, sortDir:1,
          loaded:false, loadedAt:0, loading:false, err:false};
   /* 进货单写库由 SUPA.savePurchase / SUPA.addCostLog 完成，不再保存本地副本 */
   function saveLS(){}
@@ -19698,11 +19707,36 @@ var Purchase = (function(){
       map[dt].push(it);
     });
     order.sort();
+    if(S.sortDir<0) order.reverse();
     return order.map(function(dt){ return {dt:dt, items:map[dt]}; });
   }
   function batches(){ return batchesOf(S.cur); }
   function isFolded(dt){ return !!S.fold[String(dt)]; }
   function toggleFold(dt){ dt=String(dt); S.fold[dt]=!S.fold[dt]; renderBlocks(); }
+  /* 全部折叠 / 全部展开（与药方打印同一套交互） */
+  function syncFoldAllBtn(){
+    var btn=$('purFoldAllBtn'); if(!btn) return;
+    var bs=batches(), all=bs.length>0, i;
+    for(i=0;i<bs.length;i++){ if(!S.fold[String(bs[i].dt)]){ all=false; break; } }
+    btn.textContent=all?'全部展开':'全部折叠';
+  }
+  function toggleFoldAll(){
+    var bs=batches(); if(!bs.length) return;
+    var allFolded=true, i;
+    for(i=0;i<bs.length;i++){ if(!S.fold[String(bs[i].dt)]){ allFolded=false; break; } }
+    for(i=0;i<bs.length;i++){
+      if(allFolded) delete S.fold[String(bs[i].dt)];
+      else S.fold[String(bs[i].dt)]=1;
+    }
+    renderBlocks();
+    toast(allFolded?'已展开全部小订单':'已折叠全部小订单');
+  }
+  /* 小订单排序：只改显示顺序（数据仍按日期存） */
+  function sortBatches(dir){
+    S.sortDir=(dir==='desc')?-1:1;
+    renderBlocks();
+    toast(dir==='desc'?'已按进货日期降序排列':'已按进货日期升序排列');
+  }
   function upsert(arr,rec){ for(var k=0;k<arr.length;k++){ if(arr[k].no===rec.no){ arr[k]=rec; return arr; } } arr.push(rec); return arr; }
   function findByNo(no){ for(var i=0;i<S.orders.length;i++){ if(S.orders[i].no===no) return S.orders[i]; } return null; }
   function findDrug(name){
@@ -19808,7 +19842,7 @@ var Purchase = (function(){
     cp.items=(cp.items||[]).map(function(it){
       var x=JSON.parse(JSON.stringify(it));
       x.dt=String(x.dt||'').slice(0,10) || (cp.month+'-01');
-      x.amount=amountOf(x.qty, x.cost, x.unit);
+      x.amount=x.lk?0:amountOf(x.qty, x.cost, x.unit);
       return x;
     });
     if(!cp.items.length) cp.items.push({dt:cp.month+'-01', name:'',qty:'',unit:'g',cost:'',amount:0});
@@ -19818,7 +19852,11 @@ var Purchase = (function(){
   }
   function recalc(){
     var total=0;
-    S.cur.items.forEach(function(it){ it.amount=round2(amountOf(it.qty, it.cost, it.unit)); total+=it.amount; });
+    S.cur.items.forEach(function(it){
+      /* 关联药材（lk=1）只是同一笔进货的另一个药名，金额不重复计 */
+      it.amount=it.lk?0:round2(amountOf(it.qty, it.cost, it.unit));
+      total+=it.amount;
+    });
     var byDt={};
     S.cur.items.forEach(function(it){ var k=itemDt(it); byDt[k]=round2((byDt[k]||0)+(it.amount||0)); });
     var nodes=document.querySelectorAll('#purBlocks .pur-bat-total');
@@ -20018,7 +20056,7 @@ var Purchase = (function(){
           +'<td><div class="'+cls+'"><input class="wp-nm" value="'+esc(it.name||'')+'" placeholder="药名 / 拼音" autocomplete="off" onfocus="Purchase.nameFocus(this)" onclick="Purchase.nameFocus(this)" oninput="Purchase.nameInput(this)" onkeydown="Purchase.nameKey(event,this)" onblur="Purchase.nameBlur()">'+tags+'</div></td>'
           +'<td><div class="wp-qty-cell"><input class="num wp-qty" inputmode="decimal" value="'+esc(it.qty||'')+'" placeholder="数量"><input class="wp-unit-in" data-ddoptions="'+esc(JSON.stringify(uOpts))+'" value="'+esc(cur)+'" title="单位"></div></td>'
           +'<td style="text-align:center"><input class="num wp-price" inputmode="decimal" value="'+esc(it.cost||'')+'" placeholder="元/kg"></td>'
-          +'<td class="wp-amt">'+fmt2(it.amount||0)+'</td>'
+          +'<td class="wp-amt">'+(it.lk?'<span style="color:#8a8f98" title="同一笔进货关联的另一个药材，金额已计入第一行">关联</span>':fmt2(it.amount||0))+'</td>'
           +'<td class="wp-rm-td"><input class="wp-rm-in" placeholder="备注（选填）"></td>'
           +'<td class="row-act"><button class="wp-minus" type="button" title="删除这一行" onclick="Purchase.delItem('+i+')"><svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><line x1="2" y1="6" x2="10" y2="6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></td>'
           +'</tr>';
@@ -20071,6 +20109,7 @@ var Purchase = (function(){
       })(trs[r]);
     }
     recalc();
+    syncFoldAllBtn();
   }
   function renderFoot(){
     var f=$('purFoot'); if(!f) return;
@@ -20103,7 +20142,6 @@ var Purchase = (function(){
     var st=$('purStatus'); if(st) st.value=statusTextOf(S.cur);
     var t=$('purTitle'); if(t) t.textContent=monthLabel(S.cur.month);
     var n=$('purNo'); if(n) n.textContent=S.cur.no||'';
-    setImportDateDefault();
     if(!S.cur.items||!S.cur.items.length){
       S.cur.items=[{dt:(S.cur.month||monthNow())+'-01', name:'',qty:'',unit:'g',cost:'',amount:0}];
     }
@@ -20185,21 +20223,7 @@ var Purchase = (function(){
     renderEdit();
   }
 
-  /* ---------- 导入：粘贴文本制表 / 导入 Excel（整单顶部入口） ---------- */
-  function importDate(){
-    var el=$('purImpDate'), v=String(el&&el.value||'').slice(0,10);
-    if(v) return v;
-    var m=S.cur?(S.cur.month||monthNow()):monthNow();
-    return (today().slice(0,7)===m)?today():(m+'-01');
-  }
-  function setImportDateDefault(){
-    var el=$('purImpDate'); if(!el) return;
-    var m=S.cur?(S.cur.month||monthNow()):monthNow();
-    var v=String(el.value||'').slice(0,10);
-    if(v && v.slice(0,7)===m){ el.setAttribute('data-date',v); return; }
-    v=(today().slice(0,7)===m)?today():(m+'-01');
-    el.value=v; el.setAttribute('data-date',v);
-  }
+  /* ---------- 导入：只保留「导入历史 Excel」 ---------- */
   /* 导入时的默认进货价：最近一次进货价 → 药品库进货价（元/kg） */
   function costFor(nm){
     var lc=latestCost(nm);
@@ -20208,57 +20232,10 @@ var Purchase = (function(){
     if(isFinite(bp) && bp>0) return String(bp);
     return '';
   }
-  function importRows(list){
-    if(!S.cur) return false;
-    var dt=importDate(), m=S.cur.month||monthNow();
-    if(dt.slice(0,7)!==m){ toastErr('导入日期要在本月（'+monthLabel(m)+'）内'); return false; }
-    var added=0;
-    for(var i=0;i<list.length;i++){
-      var r=list[i]||{}, nm=String(r.name||'').trim(); if(!nm) continue;
-      var d=findDrug(nm);
-      S.cur.items.push({ dt:dt, name:nm,
-        qty:(parseFloat(r.qty)>0?String(parseFloat(r.qty)):''),
-        unit:String(r.unit||(d&&d.u)||'g'),
-        cost:costFor(nm), amount:0 });
-      added++;
-    }
-    if(!added){ toastErr('没有可导入的药材行'); return false; }
-    renderBlocks(); renderFoot();
-    toast('已导入 '+added+' 味到 '+dt.slice(5)+' 的小订单');
-    return true;
-  }
-  function openTextImport(){
-    var ta=$('purText'); if(ta) ta.value='';
-    var msg=$('purTextMsg'); if(msg) msg.textContent='';
-    setImportDateDefault(); openM('purTextModal');
-  }
-  function closeTextImport(){ closeM('purTextModal'); }
-  function doTextImport(){
-    var ta=$('purText'), txt=String(ta&&ta.value||''), msg=$('purTextMsg');
-    if(!txt.trim()){ if(msg) msg.textContent='请先粘贴药材文本'; return; }
-    var its=parseItems(txt).filter(function(x){ return x && x.name; });
-    if(!its.length){ if(msg) msg.textContent='没解析到药材，请检查格式（每行「药名 数量 单位」）'; return; }
-    if(importRows(its.map(function(x){ return {name:x.name, qty:x.qty, unit:x.unit}; }))) closeM('purTextModal');
-  }
-  function openExcelImport(){ setImportDateDefault(); var f=$('purFile'); if(f) f.click(); }
-  function onExcelFile(fi){
-    var file=fi&&fi.files&&fi.files[0]; if(fi) fi.value='';
-    if(!file) return;
-    if(typeof WPlan==='undefined' || !WPlan.readSheet || !WPlan.parseImportRows){ toastErr('导入组件未就绪，请刷新页面重试'); return; }
-    setImportDateDefault();
-    WPlan.readSheet(file, function(txt){
-      var res=null;
-      try{ res=WPlan.parseImportRows(String(txt||''), ''); }catch(e){}
-      if(!res || !res.rows || !res.rows.length){ toastErr('没有识别到药名行：请确认表格里有「药名」列'); return; }
-      importRows(res.rows.map(function(r){ return {name:r.std||r.orig, qty:r.qty, unit:r.unit}; }));
-    });
-  }
 
   /* ================= 导入历史 Excel（按月建大单 / 按日期拆小订单） =================
-     与上面的「导入Excel」是两条路：
-       上面 → 写进当前正在录的这张单、一个进货日期（当月补录）
-       这里 → 一次读完整张历史表，一个月生成一张大单，单内按「进货日期」拆小订单
-     单价用表格里的「单价」列（元/kg），不再用「最近进价」，否则历史价会被抹掉。 */
+     一次读完整张历史表：一个月生成一张大单，单内按「进货日期」拆小订单；
+     单价用表格里的「单价」列（元/kg），不用「最近进价」，否则历史价会被抹掉。 */
   var HIST_TAG='__hist__';
   var _hist=null;
   function histPad(n){ return (n<10?'0':'')+n; }
@@ -20289,39 +20266,46 @@ var Purchase = (function(){
     if(m) return year+'-'+histPad(+m[1])+'-01';
     return '';
   }
-  /* 匹配：精确 → 归一化精确 → 别名 → 去括号主干 → 唯一包含（标记疑似） */
-  function histMatch(raw){
-    var nm=String(raw||'').trim(); if(!nm) return null;
-    var d=findDrug(nm), i, j;
-    if(d) return {name:d.n, how:'精确'};
+  /* 候选（支持「同名多药」）：精确 → 同名(归一化相同，全收) → 别名(全收) → 去括号(全收) → 唯一包含(疑似) */
+  function histCandidates(raw){
+    var nm=String(raw||'').trim(); if(!nm) return [];
+    var out=[], seen={}, i, j, d, same=[], ali=[];
+    function add(n, how, suspect){
+      if(!n || seen[n]) return;
+      seen[n]=1; out.push({name:n, how:how, suspect:!!suspect});
+    }
+    d=findDrug(nm); if(d) add(d.n,'精确');
+    if(out.length) return out;
     var nk=normName(nm);
     for(i=0;i<drugsList.length;i++){
-      if(drugsList[i] && normName(drugsList[i].n)===nk) return {name:drugsList[i].n, how:'精确'};
+      if(drugsList[i] && normName(drugsList[i].n)===nk) same.push(drugsList[i].n);
     }
+    if(same.length){ same.forEach(function(n){ add(n,'同名'); }); return out; }
     for(i=0;i<drugsList.length;i++){
       var al=(drugsList[i]&&drugsList[i].al)||[];
-      for(j=0;j<al.length;j++){ if(normName(al[j])===nk) return {name:drugsList[i].n, how:'别名'}; }
+      for(j=0;j<al.length;j++){ if(normName(al[j])===nk) ali.push(drugsList[i].n); }
     }
+    if(ali.length){ ali.forEach(function(n){ add(n,'别名'); }); return out; }
     var core=nm.replace(/[（(【\[].*$/,'').trim();
     if(core && core!==nm){
-      d=findDrug(core); if(d) return {name:d.n, how:'去括号'};
+      var ck=normName(core), cs=[];
       for(i=0;i<drugsList.length;i++){
-        if(drugsList[i] && normName(drugsList[i].n)===normName(core)) return {name:drugsList[i].n, how:'去括号'};
+        if(drugsList[i] && normName(drugsList[i].n)===ck) cs.push(drugsList[i].n);
       }
+      if(cs.length){ cs.forEach(function(n){ add(n,'去括号'); }); return out; }
     }
-    var key=normName(core||nm);
+    var key=normName(core||nm), hits=[];
     if(key.length>=2){
-      var hits=[];
       for(i=0;i<drugsList.length;i++){
         var dn=normName(drugsList[i]&&drugsList[i].n);
         if(dn && (dn.indexOf(key)===0 || key.indexOf(dn)===0)){
           hits.push(drugsList[i].n);
-          if(hits.length>1) break;
+          if(hits.length>3) break;
         }
       }
-      if(hits.length===1) return {name:hits[0], how:'疑似包含', suspect:true};
     }
-    return null;
+    if(hits.length===1) add(hits[0],'疑似包含',true);
+    return out;
   }
   function histSplitLine(l){
     var out=[],cur='',q=false;
@@ -20373,12 +20357,16 @@ var Purchase = (function(){
       if(!(cv>0)){ cv=parseFloat(costFor(nm))||0; }   /* 表格没填单价时退回最近进价 */
       var uv=cu>=0?normUnit(String(a[cu]==null?'':a[cu])):'';
       if(!uv) uv='';
-      var mt=histMatch(nm);
+      var cands=histCandidates(nm);
+      var auto=cands.filter(function(c){ return !c.suspect; });
+      var use=auto.length?auto:cands;
       out.push({ dt:lastDate, month:lastDate?lastDate.slice(0,7):'',
         name:nm, lv:cl>=0?String(a[cl]==null?'':a[cl]).trim():'',
         unit:uv, qty:qv, cost:cv, sheetAmount:av,
-        pick:mt?(mt.name||''):'', how:mt?(mt.how||''):'', suspect:!!(mt&&mt.suspect),
-        skip:!(mt && !mt.suspect) });
+        picks:use.map(function(c){ return {name:c.name, how:c.how}; }),
+        how:use.length?(use[0].how||''):'',
+        suspect:!auto.length && !!cands.length,
+        skip:!auto.length });
     }
     return out;
   }
@@ -20396,8 +20384,6 @@ var Purchase = (function(){
       var rows=histParse(String(txt||''), year);
       if(!rows.length){ toastErr('没有识别到药材行：请确认表格有「进货日期 / 品名 / 数量 / 单价」列'); return; }
       _hist={ text:String(txt||''), year:year, stock:false, conflict:{}, rows:rows };
-      var dl=$('purHistDrugs');
-      if(dl) dl.innerHTML=drugsList.map(function(d){ return '<option value="'+esc(d.n)+'">'; }).join('');
       var msg=$('purHistMsg'); if(msg) msg.textContent='';
       histRender();
       openM('purHistModal');
@@ -20413,17 +20399,28 @@ var Purchase = (function(){
     histRender();
   }
   function histStock(on){ if(_hist){ _hist.stock=!!on; histStat(); } }
-  function histCancel(){ _hist=null; closeM('purHistModal'); }
+  function histCancel(){ _hist=null; histAcClose(); closeM('purHistModal'); }
   function histMsg(t){ var m=$('purHistMsg'); if(m) m.textContent=String(t||''); }
   function histStat(){
     if(!_hist) return;
     var cnt=0, sum=0;
-    _hist.rows.forEach(function(r){ if(!r.skip && r.pick){ cnt++; sum+=histAmt(r); } });
+    _hist.rows.forEach(function(r){ if(!r.skip && r.picks && r.picks.length){ cnt++; sum+=histAmt(r); } });
     var el=$('purHistStat');
     if(el) el.textContent='待导入 '+cnt+' 味 · ¥'+fmt2(sum)+(_hist.stock?' · 含库存':' · 仅价格');
   }
+  function histDateLabel(dt){
+    var p=String(dt||'').split('-');
+    if(p.length<3) return String(dt||'');
+    return (+p[1])+'月'+(+p[2])+'日';
+  }
+  function histRowStatus(r){    if(!r.picks || !r.picks.length) return '未匹配';
+    if(r.suspect) return '疑似 · 待确认';
+    if(r.picks.length>1) return '已关联 '+r.picks.length+' 个';
+    return r.picks[0].how||'已选';
+  }
   function histRender(){
     if(!_hist) return;
+    if(typeof histAcClose==='function') histAcClose();
     var body=$('purHistBody'); if(!body) return;
     var y=$('purHistYear'); if(y) y.value=_hist.year;
     var st=$('purHistStock'); if(st) st.checked=!!_hist.stock;
@@ -20441,7 +20438,7 @@ var Purchase = (function(){
     var html='';
     order.forEach(function(m){
       var rows=groups[m], cnt=0, sum=0;
-      rows.forEach(function(r){ if(!r.skip && r.pick){ cnt++; sum+=histAmt(r); } });
+      rows.forEach(function(r){ if(!r.skip && r.picks && r.picks.length){ cnt++; sum+=histAmt(r); } });
       var ex=m?findByMonth(m):null;
       var mode=m?(_hist.conflict[m]||(ex?'skip':'import')):'skip';
       if(m) _hist.conflict[m]=mode;
@@ -20454,40 +20451,211 @@ var Purchase = (function(){
             + '<option value="import"'+(mode==='import'?' selected':'')+'>覆盖整月</option>'
             + '</select>'):'')
         + '</td></tr>';
+      /* 月内再按进货日期分组 */
+      var dts=[], bydt={};
       rows.forEach(function(r){
-        var cls=r.pick?(r.suspect?'warn':'ok'):'bad';
-        if(r.skip) cls+=' off';
-        html+='<tr class="'+cls+'" data-i="'+r._i+'">'
-          +'<td class="c1"><input type="checkbox" data-k="skip"'+(r.skip?'':' checked')+'></td>'
-          +'<td class="c2">'+esc(r.dt||'—')+'</td>'
-          +'<td class="c3">'+esc(r.name)+(r.lv?' <span style="color:#8a8f98">('+esc(r.lv)+')</span>':'')+'</td>'
-          +'<td class="c4"><input class="pur-hist-in" list="purHistDrugs" data-k="pick" value="'+esc(r.pick||'')+'" placeholder="选择药材"></td>'
-          +'<td class="c5">'+(r.qty||'')+'</td>'
-          +'<td class="c6">'+esc(r.unit||'')+'</td>'
-          +'<td class="c7">'+(r.cost||'')+'</td>'
-          +'<td class="c8">¥'+fmt2(histAmt(r))+'</td>'
-          +'<td class="c9">'+(r.pick?esc(r.suspect?'疑似包含':(r.how||'')):'未匹配')+'</td>'
-          +'</tr>';
+        var d=r.dt||'';
+        if(!bydt[d]){ bydt[d]=[]; dts.push(d); }
+        bydt[d].push(r);
+      });
+      dts.sort();
+      dts.forEach(function(dt){
+        var drs=bydt[dt], dc=0, ds=0;
+        drs.forEach(function(r){ if(!r.skip && r.picks && r.picks.length){ dc++; ds+=histAmt(r); } });
+        html+='<tr class="pur-hist-d"><td colspan="9">'
+          + (dt?esc(histDateLabel(dt)):'未识别日期')
+          + ' · '+dc+' 味 · ¥'+fmt2(ds)+'</td></tr>';
+        drs.forEach(function(r){
+          var hasP=r.picks && r.picks.length;
+          var cls=hasP?(r.suspect?'warn':'ok'):'bad';
+          if(r.skip) cls+=' off';
+          var chips=(r.picks||[]).map(function(p){
+            return '<span class="pur-hist-chip">'+esc(p.name)
+              +'<button type="button" data-k="unpick" data-n="'+esc(p.name)+'" title="取消关联这一味">×</button></span>';
+          }).join('');
+          html+='<tr class="'+cls+'" data-i="'+r._i+'">'
+            +'<td class="c1"><input type="checkbox" data-k="skip"'+(r.skip?'':' checked')+'></td>'
+            +'<td class="c2">'+esc(r.dt||'—')+'</td>'
+            +'<td class="c3">'+esc(r.name)+(r.lv?' <span style="color:#8a8f98">('+esc(r.lv)+')</span>':'')+'</td>'
+            +'<td class="c4"><div class="pur-hist-pick">'+chips
+              +'<input class="pur-hist-in" data-k="pick" autocomplete="off" placeholder="'
+              +(hasP?'再加一个':'搜索药名/拼音，没有就新建')+'"></div></td>'
+            +'<td class="c5">'+(r.qty||'')+'</td>'
+            +'<td class="c6">'+esc(r.unit||'')+'</td>'
+            +'<td class="c7">'+(r.cost||'')+'</td>'
+            +'<td class="c8">¥'+fmt2(histAmt(r))+'</td>'
+            +'<td class="c9">'+esc(histRowStatus(r))+'</td>'
+            +'</tr>';
+        });
       });
     });
     body.innerHTML=html;
     body.onchange=histChange;
+    body.onclick=histClick;
+    var ins=body.querySelectorAll('.pur-hist-in');
+    for(var q=0;q<ins.length;q++){
+      (function(inp){
+        inp.onfocus=function(){ histAcOpen(inp); };
+        inp.oninput=function(){ histAcOpen(inp); };
+        inp.onkeydown=function(e){ histAcKey(e,inp); };
+      })(ins[q]);
+    }
     histStat();
+  }
+  function histClick(e){
+    var t=e&&e.target; if(!t || !_hist) return;
+    if(t.getAttribute && t.getAttribute('data-k')==='unpick'){
+      var tr=t.parentNode; while(tr && tr.tagName!=='TR') tr=tr.parentNode;
+      if(!tr) return;
+      var r=_hist.rows[parseInt(tr.getAttribute('data-i'),10)]; if(!r) return;
+      var nm=t.getAttribute('data-n');
+      r.picks=(r.picks||[]).filter(function(p){ return p.name!==nm; });
+      if(!r.picks.length) r.skip=true;
+      r.suspect=false;
+      histRender();
+    }
   }
   function histChange(e){
     var t=e&&e.target; if(!t || !_hist) return;
     var k=t.getAttribute('data-k');
     if(k==='mode'){ _hist.conflict[t.getAttribute('data-m')]=t.value; histRender(); return; }
-    if(k!=='skip' && k!=='pick') return;
+    if(k!=='skip') return;
     var tr=t.parentNode; while(tr && tr.tagName!=='TR') tr=tr.parentNode;
     if(!tr) return;
     var r=_hist.rows[parseInt(tr.getAttribute('data-i'),10)]; if(!r) return;
-    if(k==='skip'){ r.skip=!t.checked; histRender(); return; }
-    var v=String(t.value||'').trim();
-    var m=histMatch(v);
-    if(m){ r.pick=m.name; r.how=m.how; r.suspect=!!m.suspect; r.skip=false; }
-    else { r.pick=''; r.how=''; r.suspect=false; r.skip=true; }
+    r.skip=!t.checked;
     histRender();
+  }
+
+  /* ---- 弹窗内的药材下拉：拼音 / 包含搜索，支持「新建药材」 ---- */
+  var _hac={ inp:null, items:[], idx:-1 };
+  function histAcEl(){
+    var el=$('purHistAc');
+    if(!el){ el=document.createElement('div'); el.id='purHistAc'; el.className='pur-hist-ac'; document.body.appendChild(el); }
+    return el;
+  }
+  function histAcClose(){ var el=$('purHistAc'); if(el) el.style.display='none'; _hac.inp=null; _hac.items=[]; _hac.idx=-1; }
+  function histAcList(q){
+    var key=normName(q).toLowerCase(), out=[], i, d;
+    for(i=0;i<drugsList.length;i++){
+      d=drugsList[i]; if(!d || !d.n) continue;
+      var nm=String(d.n).toLowerCase(), py=String(d.py||'').toLowerCase();
+      var bare=normName(String(d.n).replace(/[（(【\[].*$/,'')).toLowerCase();
+      var s=-1;
+      if(!key) s=0;
+      else if(nm===key || bare===key) s=0;
+      else if(nm.indexOf(key)===0 || bare.indexOf(key)===0) s=1;
+      else if(py.indexOf(key)===0) s=2;
+      else if(nm.indexOf(key)>0) s=3;
+      else if(py.indexOf(key)>0) s=4;
+      if(s>=0) out.push({d:d, s:s});
+      if(out.length>200) break;
+    }
+    out.sort(function(a,b){ return a.s-b.s || String(a.d.n).length-String(b.d.n).length; });
+    return out.slice(0,30);
+  }
+  function histAcOpen(inp){
+    if(!_hist) return;
+    if(!window.__histAcBound){
+      window.__histAcBound=1;
+      document.addEventListener('mousedown', function(e){
+        var el=$('purHistAc');
+        if(!el || el.style.display==='none') return;
+        if(el.contains(e.target)) return;
+        if(e.target && e.target.className && String(e.target.className).indexOf('pur-hist-in')>=0) return;
+        histAcClose();
+      }, true);
+      document.addEventListener('scroll', function(e){
+        var el=$('purHistAc');
+        if(el && e.target && el.contains(e.target)) return;
+        histAcClose();
+      }, true);
+    }
+    var q=String(inp.value||'').trim();
+    var list=histAcList(q), el=histAcEl(), html='';
+    _hac.inp=inp; _hac.items=[]; _hac.idx=-1;
+    list.forEach(function(x){
+      var d=x.d;
+      _hac.items.push({name:d.n});
+      html+='<div class="it" data-n="'+esc(d.n)+'"><b>'+esc(d.n)+'</b><span>'+esc(d.u||'g')+' · '+esc(d.cat||'')+'</span></div>';
+    });
+    if(q){
+      _hac.items.push({name:q, isNew:true});
+      html+='<div class="it new" data-n="'+esc(q)+'" data-new="1">＋ 新建药材「'+esc(q)+'」<span>建到药品库（单位按表格单位，默认 g），以后可直接匹配</span></div>';
+    }
+    if(!html) html='<div class="it" style="color:#8a8f98;cursor:default">没有匹配的药材，输入完整药名后可直接新建</div>';
+    el.innerHTML=html;
+    var r=inp.getBoundingClientRect();
+    el.style.display='block';
+    el.style.left=Math.max(8,Math.min(r.left, window.innerWidth-260))+'px';
+    el.style.top=(r.bottom+4)+'px';
+    el.style.width=Math.max(260,Math.min(360,r.width+80))+'px';
+    el.onmousedown=function(ev){
+      var it=ev.target; while(it && it!==el && !it.getAttribute('data-n')) it=it.parentNode;
+      if(!it || it===el) return;
+      ev.preventDefault();
+      histAcPick(it.getAttribute('data-n'), it.getAttribute('data-new')==='1');
+    };
+  }
+  function histAcKey(e, inp){
+    if(!_hac.inp) return;
+    var el=$('purHistAc'); if(!el) return;
+    var its=el.querySelectorAll('.it[data-n]');
+    if(e.key==='Escape'){ histAcClose(); return; }
+    if(!its.length) return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      e.preventDefault();
+      _hac.idx += (e.key==='ArrowDown'?1:-1);
+      if(_hac.idx<0) _hac.idx=its.length-1;
+      if(_hac.idx>=its.length) _hac.idx=0;
+      for(var i=0;i<its.length;i++) its[i].classList.toggle('on', i===_hac.idx);
+      return;
+    }
+    if(e.key==='Enter'){
+      e.preventDefault();
+      var pick=its[_hac.idx>=0?_hac.idx:0];
+      if(pick) histAcPick(pick.getAttribute('data-n'), pick.getAttribute('data-new')==='1');
+    }
+  }
+  /* 轻量新建药材：药名 + 单位（默认按表格单位，否则 g）+ 分类=中药 */
+  function histNewDrug(name, unit){
+    var nm=String(name||'').trim(); if(!nm) return null;
+    var d=findDrug(nm); if(d) return d;
+    var u=normUnit(unit||'g');
+    if(!KNOWN_UNITS[u]) u='g';
+    var rec={n:nm, u:u, c:'', tc:'',
+      py:(typeof genPinyin==='function'?genPinyin(nm):''),
+      dw:'', cat:'中药', bp:'', p:'', st:'0', dp:'', og:'', al:[], un:[]};
+    drugsList.push(rec);
+    try{ saveDrugsLS(); }catch(e){}
+    if(typeof SUPA!=='undefined' && SUPA.on){
+      try{ SUPA.q('drugs?on_conflict=name',{method:'POST',body:dmRowOfFull(rec)}).catch(function(){}); }catch(e){}
+    }
+    return rec;
+  }
+  function histAcPick(name, isNew){
+    var inp=_hac.inp; if(!inp || !_hist) return;
+    var tr=inp.parentNode; while(tr && tr.tagName!=='TR') tr=tr.parentNode;
+    if(!tr) return;
+    var i=parseInt(tr.getAttribute('data-i'),10);
+    var r=_hist.rows[i]; if(!r) return;
+    var nm=String(name||'').trim();
+    if(isNew){
+      var d=histNewDrug(nm, r.unit);
+      if(!d){ histAcClose(); return; }
+      nm=d.n;
+      toast('已新建药材「'+nm+'」');
+    }
+    if(!r.picks) r.picks=[];
+    var dup=false;
+    for(var k=0;k<r.picks.length;k++){ if(r.picks[k].name===nm){ dup=true; break; } }
+    if(!dup) r.picks.push({name:nm, how:isNew?'新建':'手选'});
+    r.skip=false; r.suspect=false;
+    inp.value='';
+    histAcClose();
+    histRender();
+    var again=document.querySelector('#purHistBody tr[data-i="'+i+'"] .pur-hist-in');
+    if(again){ try{ again.focus(); }catch(e){} }
   }
   /* 删掉某月「只记价格」留下的流水（purchase_no 为空 + 来源=历史导入） */
   function histDropPriceLogs(m){
@@ -20518,7 +20686,7 @@ var Purchase = (function(){
     if(!_hist) return;
     var groups={}, order=[];
     _hist.rows.forEach(function(r){
-      if(r.skip || !r.pick || !r.dt) return;
+      if(r.skip || !r.picks || !r.picks.length || !r.dt) return;
       var m=r.dt.slice(0,7);
       if(!groups[m]){ groups[m]=[]; order.push(m); }
       groups[m].push(r);
@@ -20533,16 +20701,22 @@ var Purchase = (function(){
       todo.push({m:m, rows:groups[m]});
     });
     if(!todo.length){ histMsg('这些月份都选了「跳过整月」，没有可导入的数据'); return; }
+    histAcClose();
     closeM('purHistModal');
     histMsg('');
     var added=0, months=0;
     var jobs=todo.map(function(p){
       return histClearMonth(p.m).then(function(){
-        var items=p.rows.map(function(r){
-          var d=findDrug(r.pick);
-          var unit=r.unit||(d&&d.u)||'g';
-          return {name:r.pick, qty:r.qty, unit:unit, cost:r.cost, amount:histAmt(r), dt:r.dt,
-                  lv:r.lv||'', su:stockUnit(d,unit), sq:stockQty(d,unit,r.qty)};
+        var items=[];
+        p.rows.forEach(function(r){
+          (r.picks||[]).forEach(function(pk, idx){
+            var d=findDrug(pk.name); if(!d) return;
+            var unit=r.unit||d.u||'g';
+            items.push({name:d.n, qty:r.qty, unit:unit, cost:r.cost,
+              /* 关联多个药材时，金额只算一次（第一味），其余记 0，避免合计翻倍 */
+              amount:idx===0?histAmt(r):0, lk:idx===0?0:1,
+              dt:r.dt, lv:r.lv||'', su:stockUnit(d,unit), sq:stockQty(d,unit,r.qty)});
+          });
         });
         if(!items.length) return;
         var total=0; items.forEach(function(it){ total+=it.amount; });
@@ -20550,7 +20724,7 @@ var Purchase = (function(){
                total:round2(total), note:stock?'':HIST_TAG};
         var rec={no:o.no, dt:o.dt, supplier:'', total:o.total, note:o.note,
           items:items.map(function(it){
-            return {name:it.name,qty:it.qty,unit:it.unit,cost:it.cost,amount:it.amount,dt:it.dt,su:it.su,sq:it.sq,lv:it.lv||''};
+            return {name:it.name,qty:it.qty,unit:it.unit,cost:it.cost,amount:it.amount,dt:it.dt,su:it.su,sq:it.sq,lv:it.lv||'',lk:it.lk||0};
           })};
         return SUPA.savePurchase(rec).then(function(){
           items.forEach(function(it){
@@ -20613,7 +20787,7 @@ var Purchase = (function(){
     S.loaded=true; S.loadedAt=Date.now();   /* 本地已是最新，缓存窗口重新计时 */
     if(SUPA.on){
       var rec={ no:S.cur.no, dt:S.cur.month+'-01', supplier:'',
-        items:S.cur.items.map(function(it){ return {name:it.name,qty:parseFloat(it.qty),unit:it.unit,cost:parseFloat(it.cost),amount:it.amount,dt:itemDt(it)}; }),
+        items:S.cur.items.map(function(it){ return {name:it.name,qty:parseFloat(it.qty),unit:it.unit,cost:parseFloat(it.cost),amount:it.amount,dt:itemDt(it),lk:it.lk||0}; }),
         total:S.cur.total, note:DRAFT_TAG };
       SUPA.savePurchase(rec).catch(function(e){ toastErr('草稿保存失败：'+e.message); });
     }
@@ -20696,7 +20870,7 @@ var Purchase = (function(){
     var no=S.cur.no, label=monthLabel(S.cur.month);
     if(SUPA.on){
       var rec={no:no, dt:S.cur.month+'-01', supplier:'',
-        items:S.cur.items.map(function(it){ return {name:it.name,qty:parseFloat(it.qty),unit:it.unit,cost:parseFloat(it.cost),amount:it.amount,dt:itemDt(it),su:it.su,sq:it.sq}; }),
+        items:S.cur.items.map(function(it){ return {name:it.name,qty:parseFloat(it.qty),unit:it.unit,cost:parseFloat(it.cost),amount:it.amount,dt:itemDt(it),su:it.su,sq:it.sq,lk:it.lk||0}; }),
         total:S.cur.total, note:''};
       SUPA.savePurchase(rec).catch(function(e){ toastErr('进货单云端保存失败：'+e.message); });
     }
@@ -20919,10 +21093,9 @@ var Purchase = (function(){
     addBatch:addBatch, delBatch:delBatch, setBatchDate:setBatchDate, toggleFold:toggleFold, setMonth:setMonth,
     nameFocus:nameFocus, nameInput:nameInput, nameKey:nameKey, nameBlur:nameBlur,
     saveOrder:saveOrder, saveDraft:saveDraft, saveAndBack:saveAndBack, setSearch:setSearch, delOrder:delOrder, closeDel:closeDel, doDel:doDel,
-    openTextImport:openTextImport, closeTextImport:closeTextImport, doTextImport:doTextImport,
     histOpen:histOpen, histOnFile:histOnFile, histYear:histYear, histStock:histStock,
     histConfirm:histConfirm, histCancel:histCancel, closeMsg:closeMsg,
-    openExcelImport:openExcelImport, onExcelFile:onExcelFile,
+    sortBatches:sortBatches, toggleFoldAll:toggleFoldAll,
     closeNewDrug:closeNewDrug, confirmNewDrug:confirmNewDrug, latestCost:latestCost, _state:S };
 })();
 
