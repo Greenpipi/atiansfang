@@ -11105,12 +11105,18 @@ function curDoctor(){
   if(DOCTORS[k] || DOCTOR_HINT[k]) return k;
   return doctorFromName(k);
 }
-/* 取该医生该药的专属价（没有则 null） */
+/* 取该医生该药的专属价（没有则 null）
+   ⚠ 0 / 负数一律视为「没有专属价」：历史上有过把 0 误写进专属价的脏数据
+     （2026-12-10 制远志 曾被记成 0，之后自动划价一直带 0.00），
+     这里直接忽略非正数，回退到药品目录价，避免 0 价继续扩散。 */
 function docPrice(doc, drug){
   if(!doc || !drug) return null;
   var d=DOCTORS[doc]; if(!d||!d.price) return null;
   var key=drugKey(drug);
-  if(Object.prototype.hasOwnProperty.call(d.price,key)) return n(d.price[key]);
+  if(Object.prototype.hasOwnProperty.call(d.price,key)){
+    var v=n(d.price[key]);
+    return v>0?v:null;
+  }
   return null;
 }
 /* 价格键：药名归一（忽略尾缀/括号差异），保证「白芍」与「白芍[另包]」各自独立 */
@@ -12981,7 +12987,10 @@ function dmSaleScan(d){
     if(at<0 || !r.px) continue;
     var px=String(r.px).split('|');
     if(px[at]!=null && px[at]!=='' && px[at]!=='-'){
-      sales.push({dt:String(r.tm||r.dt||''), guest:r.n||'—', p:px[at]});
+      /* 日期列：本机处方 dt=日期、tm=时分，两个要拼起来；旧数据的 tm 可能本身就是完整时间 */
+      var dtS=String(r.dt||''), tmS=String(r.tm||'');
+      var when=(tmS.indexOf('-')>=0)?tmS:(dtS?(tmS?dtS+' '+tmS:dtS):tmS);
+      sales.push({dt:when, guest:r.n||'—', p:px[at]});
     }
   }
   return sales;
@@ -17194,6 +17203,9 @@ var WPlan = (function(){
         if(!it || it.zibei || !String(it.name||'').trim()) continue;
         if(it.price == null || it.price === '') continue;
         var nm = String(it.name).trim(), price = n(it.price);
+        /* 0 / 负数不是成交价（多是没配价或误输入）→ 不写客人专属价、不记成交历史，
+           否则 0 会覆盖掉正价并被后续订单自动带出（2026-12-10 制远志 0.00 即由此产生）。 */
+        if(!(price > 0)) continue;
         /* 统一按药品基础单位落库（g 行的 0.12 与 kg 行的 120 都换算成 0.12/g），
            避免「同一味药不同行单位」把历史价放大 1000 倍 */
         var bd0 = (findDrugAll(nm) || [])[0];
