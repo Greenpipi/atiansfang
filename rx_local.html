@@ -4773,6 +4773,7 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
                 </label>
                 <span class="pur-hist-stat" id="purHistStat"></span>
               </div>
+              <div class="pur-hist-sheets" id="purHistSheets"></div>
               <div class="pur-hist-wrap">
                 <table class="pur-hist-tbl">
                   <thead><tr>
@@ -4819,6 +4820,8 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
             border:1px solid var(--neutral-3); border-radius:6px; background:var(--n-white); color:var(--neutral-title); }
           .pur-hist-chk{ display:flex; align-items:center; gap:5px; cursor:pointer; }
           .pur-hist-stat{ margin-left:auto; font-weight:600; color:var(--pri-deep); }
+          .pur-hist-sheets{ font-size:11px; color:var(--neutral-5,#8a8f98); margin:-4px 0 8px; }
+          .pur-hist-sheets:empty{ display:none; }
           .pur-hist-wrap{ max-height:58vh; overflow-y:auto; overflow-x:hidden; border:1px solid var(--neutral-2); border-radius:8px; }
           .pur-hist-tbl{ border-collapse:collapse; font-size:12px; width:100%; table-layout:fixed; }
           .pur-hist-tbl th{ position:sticky; top:0; z-index:2; background:var(--neutral-0,#fbfbfa); text-align:left;
@@ -18787,6 +18790,45 @@ var WPlan = (function(){
       }).join(',');
     }).join('\n');
   }
+  /* 单个工作表 XML → 二维数组 */
+  function xlsxGrid(xml, sst, cellUnit){
+    var dp = new DOMParser();
+    var wdoc = dp.parseFromString(xml, 'application/xml');
+    var rows = wdoc.getElementsByTagName('row'), grid = [], r, c;
+    for(r = 0; r < rows.length; r++){
+      var cells = rows[r].getElementsByTagName('c'), row = [];
+      for(c = 0; c < cells.length; c++){
+        var cell = cells[c], ref = String(cell.getAttribute('r') || ''), ci = 0;
+        for(var q = 0; q < ref.length; q++){ var ch = ref.charAt(q); if(ch >= 'A' && ch <= 'Z') ci = ci * 26 + (ch.charCodeAt(0) - 64); else break; }
+        ci = Math.max(0, ci - 1);
+        var ty = cell.getAttribute('t'), v = '', vel = cell.getElementsByTagName('v')[0];
+        if(ty === 's'){ v = sst[parseInt(vel ? vel.textContent : '', 10)] || ''; }
+        else if(ty === 'inlineStr'){ var it = cell.getElementsByTagName('t')[0]; v = it ? (it.textContent || '') : ''; }
+        else v = vel ? (vel.textContent || '') : '';
+        /* 数值单元格 + 数字格式里带单位 → 拼成「20Kg」，让单位识别能吃到 */
+        if(v !== '' && ty !== 's' && ty !== 'inlineStr'){
+          var sIdx = parseInt(cell.getAttribute('s') || '0', 10) || 0;
+          var fu = cellUnit[sIdx] || '';
+          if(fu && /^-?\d+(?:\.\d+)?$/.test(String(v).trim())) v = String(v).trim() + fu;
+        }
+        row[ci] = v;
+      }
+      grid.push(row);
+    }
+    return grid;
+  }
+  /* sharedStrings.xml → 字符串数组 */
+  function xlsxSst(xml){
+    var dp = new DOMParser(), out = [];
+    var sdoc = dp.parseFromString(xml || '<x/>', 'application/xml');
+    var si = sdoc.getElementsByTagName('si'), k, t2;
+    for(k = 0; k < si.length; k++){
+      var tt = si[k].getElementsByTagName('t'), s = '';
+      for(t2 = 0; t2 < tt.length; t2++) s += tt[t2].textContent || '';
+      out.push(s);
+    }
+    return out;
+  }
   function xlsxToCsv(buf){
     var ents = zipEntries(buf), map = {}, ws = null, i;
     for(i = 0; i < ents.length; i++) map[ents[i].name] = ents[i];
@@ -18796,41 +18838,65 @@ var WPlan = (function(){
     var styP = map['xl/styles.xml'] ? unzipEntry(buf, map['xl/styles.xml']) : Promise.resolve('');
     return Promise.all([sstP, unzipEntry(buf, ws), styP]).then(function(arr){
       var dp = new DOMParser();
-      /* 单元格「数字格式」里可能写着单位（如 0"Kg"、#,##0.0"公斤"）：
-         Excel 里看着是 20Kg，但值只是数字 20。这里把单位抽出来补回数值，
-         否则导入会当成没有单位、默认按 g。 */
       var cellUnit = fmtUnitsOf(dp, arr[2]);
-      var sst = [], sdoc = dp.parseFromString(arr[0] || '<x/>', 'application/xml');
-      var si = sdoc.getElementsByTagName('si'), k, t2;
-      for(k = 0; k < si.length; k++){
-        var tt = si[k].getElementsByTagName('t'), s = '';
-        for(t2 = 0; t2 < tt.length; t2++) s += tt[t2].textContent || '';
-        sst.push(s);
-      }
-      var wdoc = dp.parseFromString(arr[1], 'application/xml');
-      var rows = wdoc.getElementsByTagName('row'), grid = [], r, c;
-      for(r = 0; r < rows.length; r++){
-        var cells = rows[r].getElementsByTagName('c'), row = [];
-        for(c = 0; c < cells.length; c++){
-          var cell = cells[c], ref = String(cell.getAttribute('r') || ''), ci = 0;
-          for(var q = 0; q < ref.length; q++){ var ch = ref.charAt(q); if(ch >= 'A' && ch <= 'Z') ci = ci * 26 + (ch.charCodeAt(0) - 64); else break; }
-          ci = Math.max(0, ci - 1);
-          var ty = cell.getAttribute('t'), v = '', vel = cell.getElementsByTagName('v')[0];
-          if(ty === 's'){ v = sst[parseInt(vel ? vel.textContent : '', 10)] || ''; }
-          else if(ty === 'inlineStr'){ var it = cell.getElementsByTagName('t')[0]; v = it ? (it.textContent || '') : ''; }
-          else v = vel ? (vel.textContent || '') : '';
-          /* 数值单元格 + 数字格式里带单位 → 拼成「20Kg」，让单位识别能吃到 */
-          if(v !== '' && ty !== 's' && ty !== 'inlineStr'){
-            var sIdx = parseInt(cell.getAttribute('s') || '0', 10) || 0;
-            var fu = cellUnit[sIdx] || '';
-            if(fu && /^-?\d+(?:\.\d+)?$/.test(String(v).trim())) v = String(v).trim() + fu;
-          }
-          row[ci] = v;
-        }
-        grid.push(row);
-      }
-      return gridToCsv(grid);
+      var sst = xlsxSst(arr[0]);
+      return gridToCsv(xlsxGrid(arr[1], sst, cellUnit));
     });
+  }
+  /* 读整个工作簿的所有工作表（每个工作表 → 一段 CSV），用于「一个月一个 sheet」的历史进货表 */
+  function xlsxToCsvAll(buf){
+    var ents = zipEntries(buf), map = {}, i;
+    for(i = 0; i < ents.length; i++) map[ents[i].name] = ents[i];
+    var files = [];
+    for(var k in map){
+      if(/^xl\/worksheets\/sheet\d+\.xml$/.test(k)) files.push(k);
+    }
+    files.sort(function(a,b){
+      return (parseInt(a.match(/(\d+)\.xml$/)[1],10)||0) - (parseInt(b.match(/(\d+)\.xml$/)[1],10)||0);
+    });
+    if(!files.length) throw new Error('xlsx 里没有找到工作表');
+    var sstP = map['xl/sharedStrings.xml'] ? unzipEntry(buf, map['xl/sharedStrings.xml']) : Promise.resolve('');
+    var styP = map['xl/styles.xml'] ? unzipEntry(buf, map['xl/styles.xml']) : Promise.resolve('');
+    var wbP  = map['xl/workbook.xml'] ? unzipEntry(buf, map['xl/workbook.xml']) : Promise.resolve('');
+    var relP = map['xl/_rels/workbook.xml.rels'] ? unzipEntry(buf, map['xl/_rels/workbook.xml.rels']) : Promise.resolve('');
+    var sheetP = files.map(function(f){ return unzipEntry(buf, map[f]); });
+    return Promise.all([sstP, styP, wbP, relP].concat(sheetP)).then(function(arr){
+      var dp = new DOMParser();
+      var cellUnit = fmtUnitsOf(dp, arr[1]);
+      var sst = xlsxSst(arr[0]);
+      var titles = xlsxSheetTitles(dp, arr[2], arr[3]);
+      var out = [];
+      for(var n = 0; n < files.length; n++){
+        var csv = gridToCsv(xlsxGrid(arr[4 + n], sst, cellUnit));
+        if(!String(csv || '').trim()) continue;
+        out.push({ name: titles[files[n]] || ('工作表' + (n + 1)), csv: csv });
+      }
+      return out;
+    });
+  }
+  /* workbook.xml + rels → { 'xl/worksheets/sheet1.xml': '2月' } */
+  function xlsxSheetTitles(dp, wbXml, relXml){
+    var out = {}, rels = {}, i;
+    try{
+      var rd = dp.parseFromString(relXml || '<x/>', 'application/xml');
+      var rs = rd.getElementsByTagName('Relationship');
+      for(i = 0; i < rs.length; i++){
+        var id = rs[i].getAttribute('Id');
+        var tg = String(rs[i].getAttribute('Target') || '');
+        if(!id || !tg) continue;
+        tg = tg.replace(/^\.\//, '').replace(/^\/?xl\//, '');
+        rels[id] = 'xl/' + tg;
+      }
+      var wd = dp.parseFromString(wbXml || '<x/>', 'application/xml');
+      var ss = wd.getElementsByTagName('sheet');
+      for(i = 0; i < ss.length; i++){
+        var nm = ss[i].getAttribute('name');
+        var rid = ss[i].getAttribute('r:id') ||
+          ss[i].getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+        if(nm && rid && rels[rid]) out[rels[rid]] = nm;
+      }
+    }catch(e){}
+    return out;
   }
   /* 从数字格式里抽单位：0"Kg" / #,##0.0"公斤" / 0.0kg */
   function fmtUnitOf(code){
@@ -18921,6 +18987,22 @@ var WPlan = (function(){
     });
   }
 
+  /* 读整个工作簿：返回 [{name, csv}, ...]（每个工作表一段）；CSV 文件则只有一段 */
+  function readSheets(file, cb){
+    readBuf(file, function(buf){
+      var u = new Uint8Array(buf);
+      if(u.length > 2 && u[0] === 0x50 && u[1] === 0x4B){
+        xlsxToCsvAll(buf).then(function(pages){ cb(pages || []); })
+          .catch(function(e){ toastErr('读取 Excel 失败：' + ((e && e.message) || e)); });
+        return;
+      }
+      if(u.length > 8 && u[0] === 0xD0 && u[1] === 0xCF && u[2] === 0x11 && u[3] === 0xE0){
+        toastErr('不支持旧版 .xls，请在 Excel 里另存为 .xlsx 或 CSV 后导入'); return;
+      }
+      cb([{ name: 'CSV', csv: decodeCsvBuffer(buf) }]);
+    });
+  }
+
   /* ---- 弹窗 ---- */
   function openModal(id){ var m = document.getElementById(id); if(m) m.classList.add('on'); }
   function closeModal(id){ var m = document.getElementById(id); if(m) m.classList.remove('on'); }
@@ -18968,7 +19050,7 @@ var WPlan = (function(){
     openText: openText, doText: doText, openBlockRemark: openBlockRemark, growNote: growNote, saveBlockRemark: saveBlockRemark,
     openBlockProc: openBlockProc, procAddRow: procAddRow, procDelRow: procDelRow, procEdit: procEdit, procSave: procSave,
     nameInput: nameInput, nameFocus: nameFocus, nameKey: nameKey, nameCursor: nameCursor, nameBlur: nameBlur, acPick: acPick, addBlankRow: addBlankRow,
-    openExcel: openExcel, onExcelFile: onExcelFile, readSheet: readSheet, parseImportRows: parseImportRows, impAcFocus: impAcFocus, impAcInput: impAcInput, impAcKey: impAcKey, impAcBlur: impAcBlur, impEditQty: impEditQty, impEditUnit: impEditUnit, impDelRow: impDelRow, impConfirm: impConfirm, impCancel: impCancel, closeModal: closeModal,
+    openExcel: openExcel, onExcelFile: onExcelFile, readSheet: readSheet, readSheets: readSheets, parseImportRows: parseImportRows, impAcFocus: impAcFocus, impAcInput: impAcInput, impAcKey: impAcKey, impAcBlur: impAcBlur, impEditQty: impEditQty, impEditUnit: impEditUnit, impDelRow: impDelRow, impConfirm: impConfirm, impCancel: impCancel, closeModal: closeModal,
     getCur: function(){ return S.cur; },
     ordersList: function(){ return S.orders; }
   };
@@ -20404,13 +20486,25 @@ var Purchase = (function(){
   function histOnFile(fi){
     var file=fi&&fi.files&&fi.files[0]; if(fi) fi.value='';
     if(!file) return;
-    if(typeof WPlan==='undefined' || !WPlan.readSheet){ toastErr('导入组件未就绪，请刷新页面重试'); return; }
+    if(typeof WPlan==='undefined' || !WPlan.readSheets){ toastErr('导入组件未就绪，请刷新页面重试'); return; }
     var y=$('purHistYear'); var year=String((y&&y.value)||new Date().getFullYear());
-    WPlan.readSheet(file, function(txt){
-      var rows=histParse(String(txt||''), year);
+    WPlan.readSheets(file, function(pages){
+      pages=pages||[];
+      var rows=[], sheets=[];
+      pages.forEach(function(pg){
+        /* 工作表名里带年份（如「2026年3月」）时，优先用它给没写年份的日期补年 */
+        var my=String(pg.name||'').match(/(20\d{2})/);
+        var yr=my?my[1]:year;
+        var rs=histParse(String(pg.csv||''), yr);
+        if(!rs.length) return;
+        sheets.push(pg.name);
+        rs.forEach(function(r){ r.sheet=pg.name; rows.push(r); });
+      });
       if(!rows.length){ toastErr('没有识别到药材行：请确认表格有「进货日期 / 品名 / 数量 / 单价」列'); return; }
-      _hist={ text:String(txt||''), year:year, stock:false, conflict:{}, rows:rows };
+      _hist={ pages:pages, year:year, stock:false, rows:rows, sheets:sheets };
       var msg=$('purHistMsg'); if(msg) msg.textContent='';
+      var sh=$('purHistSheets');
+      if(sh) sh.textContent=sheets.length>1?('已读取 '+sheets.length+' 个工作表：'+sheets.join('、')):'';
       histRender();
       openM('purHistModal');
     });
@@ -20420,7 +20514,18 @@ var Purchase = (function(){
     var y=parseInt(v,10);
     if(!isFinite(y) || y<2000 || y>2099){ return; }
     _hist.year=String(y);
-    _hist.rows=histParse(_hist.text, _hist.year);
+    var rows=[], sheets=[];
+    (_hist.pages||[]).forEach(function(pg){
+      var my=String(pg.name||'').match(/(20\d{2})/);
+      var yr=my?my[1]:_hist.year;
+      var rs=histParse(String(pg.csv||''), yr);
+      if(!rs.length) return;
+      sheets.push(pg.name);
+      rs.forEach(function(r){ r.sheet=pg.name; rows.push(r); });
+    });
+    _hist.rows=rows; _hist.sheets=sheets;
+    var sh=$('purHistSheets');
+    if(sh) sh.textContent=sheets.length>1?('已读取 '+sheets.length+' 个工作表：'+sheets.join('、')):'';
     histRender();
   }
   function histStock(on){ if(_hist){ _hist.stock=!!on; histStat(); } }
