@@ -21967,6 +21967,16 @@ function rxMigrateLegacyLocalData(){
 :is(.page[data-page="print"],.page[data-page="purchase"]) .wplan .wp-tbl td.wp-plus-td .wp-plus{
   position:absolute; right:4px; top:50%; transform:translateY(-50%);
 }
+/* 悬停 / 按下保持居中（否则会被「transform:none」取消 translateY(-50%) 而下移），并变实心绿 */
+:is(.page[data-page="print"],.page[data-page="purchase"]) .wplan .wp-tbl td.wp-plus-td .wp-plus:hover,
+:is(.page[data-page="print"],.page[data-page="purchase"]) .wplan .wp-tbl td.wp-plus-td .wp-plus:active,
+:is(.page[data-page="print"],.page[data-page="purchase"]) .wplan .wp-tbl td.wp-plus-td .wp-plus:focus-visible{
+  transform:translateY(-50%) !important;
+  background:#0E9A6A !important;
+  border-color:#0E9A6A !important;
+  color:#fff !important;
+  box-shadow:none !important;
+}
 :is(.page[data-page="print"],.page[data-page="purchase"]) .wplan .wp-tbl thead th:first-child{ position:relative; }
 :is(.page[data-page="print"],.page[data-page="purchase"]) .wplan .wp-tbl thead th:first-child::before{
   content:'序号';
