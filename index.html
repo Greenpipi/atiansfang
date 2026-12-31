@@ -5363,6 +5363,12 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
               <summary><span>售价历史</span><span class="dd-sum-hint">本机已存处方里实际成交的单价</span></summary>
               <div class="dd-sec-body"><div id="ddSaleLog" class="dd-costlog"></div></div>
             </details>
+
+            <!-- ============ 零售价改动记录 ============ -->
+            <details class="dd-sec">
+              <summary><span>零售价历史</span><span class="dd-sum-hint">按改价日期记录；当天改回原价不记</span></summary>
+              <div class="dd-sec-body"><div id="ddRetailLog" class="dd-costlog"></div></div>
+            </details>
           </div>
           <div class="foot">
             <span id="ddMsg" class="redhint" style="display:none"></span>
@@ -13168,6 +13174,30 @@ function ddLoadSaleLog(d){
     })
     .catch(function(){ render(sales); });
 }
+/* 药物详情：零售价改动记录（主规格 + 各子规格，日期倒序） */
+function ddLoadRetailLog(d){
+  var box=$('ddRetailLog'); if(!box) return;
+  var groups=(typeof PriceLog!=='undefined')?PriceLog.listDrug(d):[];
+  var rows=[], g, i;
+  for(g=0;g<groups.length;g++){
+    var gr=groups[g];
+    for(i=0;i<gr.rows.length;i++){
+      var r=gr.rows[i];
+      rows.push({d:r.d||'', u:gr.unit||'', main:!!gr.main, p:r.p});
+    }
+  }
+  if(!rows.length){
+    box.innerHTML='<div class="dd-empty">暂无改价记录（改价后按日期记录；当天改回原价不记）</div>';
+    return;
+  }
+  rows.sort(function(a,b){ return a.d<b.d?1:(a.d>b.d?-1:0); });
+  var h='<table><thead><tr><th>日期</th><th>规格</th><th style="text-align:right">零售价</th></tr></thead><tbody>';
+  for(i=0;i<rows.length;i++){
+    h+='<tr><td>'+esc(rows[i].d)+'</td><td>'+esc(rows[i].u)+(rows[i].main?'（主）':'')+'</td>'
+      +'<td class="num">¥'+money(rows[i].p)+' / '+esc(rows[i].u)+'</td></tr>';
+  }
+  box.innerHTML=h+'</tbody></table>';
+}
 
 /* =========================================================
    药物详情：中药分类（来源 + 药用部位）
@@ -13382,6 +13412,7 @@ var Drug=(function(){
     ddRenderUnits(d.un||[]);
     ddLoadCostLog(d.n);
     ddLoadSaleLog(d);
+    ddLoadRetailLog(d);
     ddRenderGuest(d);
     ddMarkLow();
     $('mDrugDetail').classList.add('on');
@@ -13791,6 +13822,12 @@ var Drug=(function(){
     if(oldName && oldName!==nm){
       if(!confirm('药名「'+oldName+'」改为「'+nm+'」？\n\n改名后：\n· 药价目录、进货价历史会跟着改\n· 已保存处方里的文字不会自动改')) return;
     }
+    /* 零售价改价记录：先记下保存前的价格（主规格 + 各子规格） */
+    var oldMainP=(d.p==null?'':String(d.p));
+    var oldSpecP={};
+    for(var ui=0;ui<(d.un||[]).length;ui++){
+      var uu0=d.un[ui]; if(uu0&&uu0.unit) oldSpecP[String(uu0.unit)]=(uu0.retail==null?'':String(uu0.retail));
+    }
     ddSyncUnits();
     /* 改价前先记住旧进货价 / 旧倍率：建议价快照要靠它判断「进货价到底变没变」 */
     var oldBp=numOrNull(d.bp);
@@ -13809,6 +13846,17 @@ var Drug=(function(){
     d.og=String($('ddOrigin').value||'').trim();
     d.al=String($('ddAlias').value).split(/[\s,，、]+/).map(function(s){return s.trim();}).filter(Boolean);
     d.bp=vBp; d.wp=vWp; d.p=vP;
+    /* 零售价改动记录（主规格 + 各子规格）：同一天改回原价不做数 */
+    try{
+      PriceLog.record(d.n, null, oldMainP, vP);
+      var mainU2=String(d.u||'g').trim();
+      for(var ui2=0;ui2<(d.un||[]).length;ui2++){
+        var uu2=d.un[ui2]; if(!uu2||!uu2.unit) continue;
+        var ut2=String(uu2.unit).trim();
+        if(!ut2 || ut2===mainU2) continue;
+        PriceLog.record(d.n, ut2, (oldSpecP[ut2]==null?'':oldSpecP[ut2]), uu2.retail);
+      }
+    }catch(eLP){ console.warn('零售价改价记录失败:', eLP&&eLP.message); }
     /* 保存时按最终金额回算倍率：避免「手改了价格、倍率还是旧的」，
        否则下次改进货价联动又会把价格算回去。金额与倍率一致时回算结果不变。 */
     var rp=numOrNull(vRp), rw=numOrNull(vRw);
@@ -14239,6 +14287,64 @@ var StockDeduct=(function(){
            rxConsume:rxConsume, blockConsume:blockConsume };
 })();
 /* =====================================================================
+   零售价改动记录（2027-01-01 用户要求）
+   · 每次改零售价按「改价日期 + 改后价格」记一条；
+   · 同一天内改回「当天第一次改之前」的价格 → 当天这次改价不做数（整条删掉）；
+   · 同一天改了多次但最终价不同 → 只保留当天最新价格一条；
+   · 主规格按药名记，子规格按「药名（单位）」分开记。
+   存放：RX_STORE('rx_retail_log_v1')，随云端 KV 同步。
+   ===================================================================== */
+var PriceLog=(function(){
+  var LS='rx_retail_log_v1';
+  function load(){ try{ return JSON.parse(RX_STORE.getItem(LS)||'{}')||{}; }catch(e){ return {}; } }
+  function save(o){ try{ RX_STORE.setItem(LS, JSON.stringify(o)); }catch(e){} }
+  function num(v){ var x=parseFloat(v); return isFinite(x)?x:null; }
+  function fmt(v){ var x=num(v); return x==null?'':String(Math.round(x*10000)/10000); }
+  function keyOf(name, unit){ name=String(name||'').trim(); return unit?(name+'（'+unit+'）'):name; }
+  function record(name, unit, oldV, newV){
+    name=String(name||'').trim(); if(!name) return false;
+    var a=num(oldV), b=num(newV);
+    if(b==null) return false;                       /* 清空零售价不算改价 */
+    if(a!=null && Math.abs(a-b)<1e-9) return false; /* 没变 */
+    var key=keyOf(name, unit), data=load(), arr=data[key]||[], day=today(), hit=null, i;
+    for(i=0;i<arr.length;i++){ if(arr[i] && arr[i].d===day){ hit=arr[i]; break; } }
+    if(hit){
+      /* 当天改回今天第一次改之前的价格 → 这次改价不做数 */
+      if(hit.f!=='' && hit.f!=null && Math.abs(num(hit.f)-b)<1e-9){
+        for(i=arr.length-1;i>=0;i--){ if(arr[i] && arr[i].d===day) arr.splice(i,1); }
+      }else{
+        hit.p=fmt(b);
+      }
+    }else{
+      arr.unshift({d:day, p:fmt(b), f:(a==null?'':fmt(a))});
+      if(arr.length>120) arr.length=120;
+    }
+    data[key]=arr; save(data); return true;
+  }
+  function list(name, unit){
+    var arr=load()[keyOf(name, unit)];
+    if(!arr || !Array.isArray(arr)) return [];
+    return arr.slice().sort(function(a,b){ return a.d<b.d?1:(a.d>b.d?-1:0); });
+  }
+  /* 一味药的全部改价记录：主规格 + 各子规格 */
+  function listDrug(d){
+    if(!d) return [];
+    var out=[], data=load(), mainU=String(d.u||'g').trim();
+    var main=data[keyOf(d.n, null)];
+    if(main && main.length) out.push({unit:mainU, main:true, rows:main});
+    var un=d.un||[];
+    for(var i=0;i<un.length;i++){
+      var u=un[i]; var ut=String((u&&u.unit)||'').trim();
+      if(!ut || ut===mainU) continue;
+      var rows=data[keyOf(d.n, ut)];
+      if(rows && rows.length) out.push({unit:ut, main:false, rows:rows});
+    }
+    return out;
+  }
+  function clear(name, unit){ var data=load(); delete data[keyOf(name,unit)]; save(data); }
+  return { record:record, list:list, listDrug:listDrug, clear:clear };
+})();
+/* =====================================================================
    药物管理：进货价悬停 → 近一年进货价
    · 悬停「进货价」单元格显示该药近 12 个月的进货价；
    · 同月且价格相同只显示一条（costWithinYear 统一处理）；
@@ -14274,6 +14380,19 @@ var DmCostTip=(function(){
     if(list.length>n) h+='<div class="empty">……共 '+list.length+' 个月</div>';
     return h+'</div>';
   }
+  /* 零售价改价记录（按改价日期，主规格 / 子规格分开） */
+  function renderRetail(name, unit){
+    var rows=PriceLog.list(name, unit);
+    var u=String(unit||'g');
+    if(!rows.length) return '<div class="sec"><h4>零售价改动记录</h4><div class="empty">暂无改价记录</div></div>';
+    var h='<div class="sec"><h4>零售价改动记录（'+esc(u)+'）</h4>';
+    var n=Math.min(rows.length,24);
+    for(var i=0;i<n;i++){
+      h+='<div class="row"><span>'+esc(rows[i].d)+'</span><span class="p">¥'+money(rows[i].p)+' / '+esc(u)+'</span></div>';
+    }
+    if(rows.length>n) h+='<div class="empty">……共 '+rows.length+' 条</div>';
+    return h+'</div>';
+  }
   function place(tip, td){
     var r=td.getBoundingClientRect(), vw=window.innerWidth, vh=window.innerHeight;
     var w=Math.min(280, vw-16);
@@ -14286,15 +14405,20 @@ var DmCostTip=(function(){
     if(top+h>vh-8) top=Math.max(8, r.top-h-6);
     tip.style.left=left+'px'; tip.style.top=top+'px'; tip.style.bottom='auto';
   }
-  function show(td, d){
+  function show(td, d, mode, unit){
     var tip=tipEl(); if(!tip || !d) return;
     /* 悬浮窗挂到 body：避免被打印页/表格容器裁切 */
     if(tip.parentNode!==document.body) document.body.appendChild(tip);
     if(hideT){ clearTimeout(hideT); hideT=null; }
-    var key=d.n;
+    var key=mode+'|'+d.n+'|'+(unit||'');
     if(curKey===key && tip.style.display==='block') return;
     curKey=key;
     var token=++seq;
+    if(mode==='p'){
+      tip.innerHTML=renderRetail(d.n, unit);
+      place(tip, td);
+      return;
+    }
     tip.innerHTML='<div class="sec"><h4>近一年进货价</h4><div class="empty">加载中…</div></div>';
     place(tip, td);
     rowsOf(d.n).then(function(rows){
@@ -14315,13 +14439,20 @@ var DmCostTip=(function(){
   function bind(){
     var body=$('dmBody'); if(!body || bind.done) return; bind.done=true;
     body.addEventListener('mouseover',function(e){
-      var td=e.target.closest && e.target.closest('td[data-f="bp"]');
+      var td=e.target.closest && e.target.closest('td[data-f="bp"],td[data-f="p"]');
       if(!td || td.querySelector('input')) return;
       var tr=td.closest('tr[data-i]'); if(!tr) return;
-      var d=drugsList[+tr.getAttribute('data-i')]; if(d) show(td, d);
+      var d=drugsList[+tr.getAttribute('data-i')]; if(!d) return;
+      if(td.getAttribute('data-f')==='p'){
+        var s=+(td.getAttribute('data-s')||0);
+        var sp=s>0?dmSpecAt(d,s):null;
+        show(td, d, 'p', sp?String(sp.unit||''):String(d.u||'g'));
+      }else{
+        show(td, d, 'bp');
+      }
     });
     body.addEventListener('mouseout',function(e){
-      var td=e.target.closest && e.target.closest('td[data-f="bp"]');
+      var td=e.target.closest && e.target.closest('td[data-f="bp"],td[data-f="p"]');
       if(td) hideSoon();
     });
     /* 点单元格进入编辑 → 立刻收起浮窗，别挡住输入框 */
@@ -14461,6 +14592,13 @@ function dmCommit(td,tr){
       unmarkSpecDeleted(d.n, v);
     }
     else dmCellSet(d,f,s,v);
+    /* 零售价改动：记「哪天改的 + 改后价格」；同一天改回原价不做数 */
+    if(f==='p'){
+      try{
+        var spL=(s>0)?dmSpecAt(d,s):null;
+        PriceLog.record(d.n, s>0?String((spL&&spL.unit)||''):null, old, v);
+      }catch(eL){ console.warn('零售价改价记录失败:', eL&&eL.message); }
+    }
     /* 改进货价（元/kg）→ 批发价按「进货价 × 批发倍率」联动（同为元/kg，无需换算）
        + 建议价重算（进货价变了建议价才变，改批发价不动建议价） */
     if(f==='bp' && v!==''){
