@@ -11530,7 +11530,12 @@ function setFa(mark){
     if(curRec) curRec.fy=mark;
     renderHistory();
     supaFayao(curSrcRx.no, mark);   /* 历史处方发药标记 → 写回数据库 */
-    toast(mark?'已发药（左侧标记【发】）':'已撤消发药（【发】已取消）');
+    /* 发药 = 消耗：按本单药味扣库存；取消发药把这次扣的补回 */
+    var dn=0;
+    try{ dn=mark?StockDeduct.onRx(curSrcRx):StockDeduct.offRx(curSrcRx.no); }
+    catch(e){ console.warn('发药扣库存失败:', e&&e.message); }
+    toast(mark?('已发药（左侧标记【发】'+(dn?('，库存已扣 '+dn+' 味'):'')+'）')
+             :('已撤消发药（【发】已取消'+(dn?('，库存已退回 '+dn+' 味'):'')+'）'));
     return;
   }
   if(!curRec){ toastErr('请先点「保存」，再发药'); return; }
@@ -11541,7 +11546,12 @@ function setFa(mark){
   curRec=SAVED[k];
   renderHistory();
   supaFayao(curRec.no, mark);      /* 新处方发药标记 → 写回数据库 */
-  toast(mark?'已发药（左侧标记【发】）':'已撤消发药（【发】已取消）');
+  /* 发药 = 消耗：按本单药味扣库存；取消发药把这次扣的补回 */
+  var dn2=0;
+  try{ dn2=mark?StockDeduct.onRx(curRec):StockDeduct.offRx(curRec.no); }
+  catch(e){ console.warn('发药扣库存失败:', e&&e.message); }
+  toast(mark?('已发药（左侧标记【发】'+(dn2?('，库存已扣 '+dn2+' 味'):'')+'）')
+           :('已撤消发药（【发】已取消'+(dn2?('，库存已退回 '+dn2+' 味'):'')+'）'));
 }
 /* 发药状态 → 数据库（历史处方与新处方都在同一张表） */
 function supaFayao(no, mark){
@@ -14033,7 +14043,7 @@ var StockReport=(function(){
     $('stkFoot').innerHTML='本月：进货 <b>'+t.pn+'</b> 味 · 日常消耗 <b>'+t.dn+'</b> 味 · 大单消耗 <b>'+t.bn+'</b> 味'
       +' · 进货金额 <b>¥'+money(t.amt||0)+'</b> · 共列出 <b>'+rows.length+'</b> 味'
       +(KW?'（已按「'+esc(KW)+'」筛选）':'');
-    var hint='消耗只算已发药（日常处方'+(INCFA?'，当前含未发药':'')+'；大订单只算已发药的小订单）。期初 / 期末按当前库存倒推，早期库存若未维护仅供参考。';
+    var hint='消耗只算已发药（日常处方'+(INCFA?'，当前含未发药':'')+'；大订单只算已发药的小订单）。发药时库存自动扣减、取消发药自动退回；期初 / 期末按当前库存倒推，早期库存若未维护仅供参考。';
     $('stkHint').textContent=hint;
   }
   function fillMonths(){
@@ -14085,6 +14095,120 @@ var StockReport=(function(){
     ensurePurchases();
   }
   return { open:open, _build:build, _render:render, _calc:calc };
+})();
+/* =====================================================================
+   发药 → 自动扣库存（日常处方 + 药方大订单）
+   ---------------------------------------------------------------------
+   · 只在「标记发药」的那一刻扣一次；取消发药把这次扣的补回去。
+   · 扣减明细落在 RX_STORE('rx_stock_moves_v1')，记录本次到底扣了哪几味、多少，
+     避免：改过处方后再取消发药时，按新内容补回导致库存错乱。
+   · 旧数据（本功能上线前就已发药）没有台账 → 取消发药不会凭空加库存。
+   ===================================================================== */
+var StockDeduct=(function(){
+  var LS='rx_stock_moves_v1';
+  function load(){ try{ return JSON.parse(RX_STORE.getItem(LS)||'{}')||{}; }catch(e){ return {}; } }
+  function save(m){ try{ RX_STORE.setItem(LS, JSON.stringify(m)); }catch(e){} }
+  function adjust(name, unit, delta){
+    if(!name || !delta) return 0;
+    if(typeof Purchase==='undefined' || !Purchase.stockAdjust) return 0;
+    try{ var got=Purchase.stockAdjust(name, unit, delta); return isFinite(got)?got:0; }
+    catch(e){ console.warn('库存调整失败:',e&&e.message); return 0; }
+  }
+  /* 把「药名 + 单位 + 数量」折成库存单位（与库存月报同一口径） */
+  function normQty(name, unit, qty){
+    var q=parseFloat(qty)||0; if(!(q>0)) return null;
+    var d=findDrug(name);
+    var u=String(normUnit(unit))||'g';
+    if(!d) return {n:String(name).trim(), u:u, q:q};
+    var bu=String(normUnit(d.u||'g'));
+    var same=(uKey(u)===uKey(bu)) || (isWU(u)&&isWU(bu));
+    if(same) return {n:String(d.n), u:bu, q:q*unitCoef(bu,u)};
+    return {n:String(d.n), u:uKey(u), q:q};
+  }
+  /* 同一味药同一单位合并，减少云端写入次数 */
+  function merge(list){
+    var m={}, out=[];
+    for(var i=0;i<list.length;i++){
+      var x=list[i]; if(!x) continue;
+      var k=x.n+'|'+x.u;
+      if(m[k]) m[k].q+=x.q;
+      else { m[k]=x; out.push(x); }
+    }
+    return out;
+  }
+  /* 日常处方：单付量 × 剂数 */
+  function rxConsume(rec){
+    if(!rec) return [];
+    var its=[]; try{ its=parseItems(rec.m||''); }catch(e){ its=[]; }
+    var mul=Math.max(1,Math.round(parseFloat(rec.j)||1));
+    var out=[];
+    for(var i=0;i<its.length;i++){
+      var it=its[i]; if(!it||!it.name||it.zibei) continue;
+      var q=parseFloat(it.qty)||0; if(!(q>0)) continue;
+      var x=normQty(it.name, it.unit||'g', q*mul);
+      if(x) out.push(x);
+    }
+    return merge(out);
+  }
+  /* 药方大订单的小订单：条目量 × 付数 */
+  function blockConsume(b){
+    if(!b) return [];
+    var mul=b.qtyAbs?1:(parseFloat(b.doses)||1);
+    var out=[], its=b.items||[];
+    for(var i=0;i<its.length;i++){
+      var it=its[i]; if(!it||it.zibei||!String(it.name||'').trim()) continue;
+      var q=parseFloat(it.qty)||0; if(!(q>0)) continue;
+      var x=normQty(it.name, it.du||it.unit||'g', q*mul);
+      if(x) out.push(x);
+    }
+    return merge(out);
+  }
+  function keyRx(no){ return 'rx|'+String(no||''); }
+  function keyBlock(o,b){ return 'wp|'+String((o&&o.id)||'')+'|'+String((b&&b.id)||''); }
+  function doDeduct(key, items){
+    if(!key||!items||!items.length) return 0;
+    var led=load();
+    if(led[key]) return 0;                 /* 已扣过，绝不重复扣 */
+    var applied=[], i;
+    for(i=0;i<items.length;i++){
+      var got=adjust(items[i].n, items[i].u, -items[i].q);
+      if(got<0) applied.push({n:items[i].n, u:items[i].u, q:-got});
+    }
+    /* 一味都没扣到（没库存 / 没匹配到药）就不记台账：下次补货后再发药还能正常扣 */
+    if(!applied.length) return 0;
+    led[key]={items:applied, at:(typeof nowStr==='function'?nowStr():'')};
+    save(led);
+    return applied.length;
+  }
+  function doRestore(key){
+    if(!key) return 0;
+    var led=load();
+    var e=led[key]; if(!e) return 0;
+    var n=0, list=e.items||[];
+    for(var i=0;i<list.length;i++){ if(adjust(list[i].n, list[i].u, list[i].q)) n++; }
+    delete led[key]; save(led);
+    return n;
+  }
+  /* ---- 对外：日常处方 ---- */
+  function onRx(rec){ if(!rec||!rec.no) return 0; return doDeduct(keyRx(rec.no), rxConsume(rec)); }
+  function offRx(no){ return doRestore(keyRx(no)); }
+  /* ---- 对外：药方大订单 ---- */
+  function onBlock(o,b){ if(!o||!b||!b.id) return 0; return doDeduct(keyBlock(o,b), blockConsume(b)); }
+  function offBlock(o,b){ if(!o||!b||!b.id) return 0; return doRestore(keyBlock(o,b)); }
+  function onOrder(o){
+    if(!o) return 0;
+    var n=0, bs=o.blocks||[];
+    for(var i=0;i<bs.length;i++){ if(bs[i]) n+=onBlock(o, bs[i]); }
+    return n;
+  }
+  function offOrder(o){
+    if(!o) return 0;
+    var n=0, bs=o.blocks||[];
+    for(var i=0;i<bs.length;i++){ if(bs[i]) n+=offBlock(o, bs[i]); }
+    return n;
+  }
+  return { onRx:onRx, offRx:offRx, onBlock:onBlock, offBlock:offBlock, onOrder:onOrder, offOrder:offOrder,
+           rxConsume:rxConsume, blockConsume:blockConsume };
 })();
 /* ---------- 药物管理：行内编辑（inline edit） ----------
    默认每个单元格只渲染纯文本 <span>，表格里没有常驻输入框；
@@ -17534,26 +17658,35 @@ var WPlan = (function(){
     o.fy = on ? '1' : '';
     /* 只有在「标记发药」时才把本单成交价沉淀为历史成交价与客人专属价 */
     if(on) recordDealHistory(o);
+    /* 发药 = 消耗：整单标记发药时按每个小订单扣库存；取消则退回 */
+    var dn=0;
+    try{ dn=on?StockDeduct.onOrder(o):StockDeduct.offOrder(o); }
+    catch(e){ console.warn('大订单发药扣库存失败:', e&&e.message); }
     for(i=0;i<(o.blocks||[]).length;i++){ if(o.blocks[i]) o.blocks[i].fy = on ? '1' : ''; }
-    save(); renderBlocks(); renderFoot(); toast(on ? '已标记发药（成交价已记入历史）' : '已取消发药');
+    save(); renderBlocks(); renderFoot();
+    toast(on ? ('已标记发药（成交价已记入历史'+(dn?('，库存已扣 '+dn+' 味'):'')+'）')
+             : ('已取消发药'+(dn?('，库存已退回 '+dn+' 味'):'')));
   }
   /* 单个小订单发药 / 取消：发药时只把这一块的成交价写进客人价格，
      之后同一大订单里新增的小订单会自动使用最新价 */
   function toggleBlockFy(bid){
     var o = curOrder(), b = blockById(bid); if(!o || !b) return;
-    var on = !b.fy, i;
+    var on = !b.fy, i, dn=0;
     if(on){
       var ok = recordBlockDeal(o, b);
+      try{ dn=StockDeduct.onBlock(o, b); }catch(e){ console.warn('小订单发药扣库存失败:', e&&e.message); }
       b.fy = '1';
       var all = (o.blocks || []).length > 0;
       for(i=0;i<o.blocks.length;i++){ if(!o.blocks[i].fy){ all = false; break; } }
       o.fy = all ? '1' : '';
       save(); renderBlocks(); renderFoot();
-      toast(ok ? '已发药，该客人价格已按本单更新' : '已标记发药');
+      toast(ok ? ('已发药，该客人价格已按本单更新'+(dn?('，库存已扣 '+dn+' 味'):''))
+               : ('已标记发药'+(dn?('，库存已扣 '+dn+' 味'):'')));
     }else{
+      try{ dn=StockDeduct.offBlock(o, b); }catch(e){ console.warn('取消发药退库存失败:', e&&e.message); }
       b.fy = ''; o.fy = '';
       save(); renderBlocks(); renderFoot();
-      toast('已取消该小订单发药');
+      toast('已取消该小订单发药'+(dn?('，库存已退回 '+dn+' 味'):''));
     }
   }
 
@@ -21638,26 +21771,30 @@ var Purchase = (function(){
     }
   }
   function changeStock(name, unit, delta){
-    var d=findDrug(name); if(!d) return;
+    var d=findDrug(name); if(!d) return 0;
     if(!Array.isArray(d.un)) d.un=[];
     var isMain=(String(unit)===String(d.u));
     var uu=null, i;
     for(i=0;i<d.un.length;i++){ if(String(d.un[i].unit)===String(unit)){ uu=d.un[i]; break; } }
     if(!uu){
-      if(!isMain) return;                 /* 没这个规格，也没库存可扣 */
+      if(!isMain) return 0;               /* 没这个规格，也没库存可扣 */
       uu={unit:unit, stock:(d.st==null?'':d.st), cost:(d.bp==null?'':d.bp), retail:'', daily:'', wp:'', sg:''};
       d.un.push(uu);
     }
-    var st=(parseFloat(uu.stock)||0)+delta;
+    var before=parseFloat(uu.stock)||0;
+    var st=before+delta;
     if(st<0) st=0;                       /* 库存不出现负数 */
     uu.stock=round2(st);
     if(isMain){
-      var s2=(parseFloat(d.st)||0)+delta;
+      var s2=before+delta;
       d.st=String(round2(s2<0?0:s2));
       uu.stock=d.st;
     }
     saveDrugsLS();
     if(SUPA.on){ try{ SUPA.q('drugs?on_conflict=name',{method:'POST',body:dmRowOfFull(d)}).catch(warnStockCloud); }catch(e){} }
+    /* 返回「实际变动量」：被 0 下限截断时会小于 delta，发药台账按实际值记，
+       取消发药时才能原样补回，不会凭空多出库存 */
+    return (parseFloat(uu.stock)||0) - before;
   }
 
   /* ---------- 删单（可回滚库存） ---------- */
@@ -21896,7 +22033,8 @@ var Purchase = (function(){
     histOpen:histOpen, histOnFile:histOnFile, histYear:histYear, histStock:histStock,
     histConfirm:histConfirm, histCancel:histCancel, closeMsg:closeMsg,
     sortBatches:sortBatches, toggleFoldAll:toggleFoldAll, hitSave:hitSave,
-    closeNewDrug:closeNewDrug, confirmNewDrug:confirmNewDrug, latestCost:latestCost, _state:S };
+    closeNewDrug:closeNewDrug, confirmNewDrug:confirmNewDrug, latestCost:latestCost, _state:S,
+    stockAdjust:changeStock };
 })();
 
 /* =====================================================================
