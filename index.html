@@ -4777,14 +4777,13 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
                 <table class="pur-hist-tbl">
                   <thead><tr>
                     <th class="c1">导入</th><th class="c2">进货日期</th><th class="c3">表格品名</th>
-                    <th class="c4">关联药材（可多个）</th><th class="c5">数量</th><th class="c6">单位</th>
-                    <th class="c7">单价/元kg</th><th class="c8">金额</th><th class="c9">状态</th>
+                    <th class="c4">关联药材（可多个）</th><th class="c5">数量 × 单价</th><th class="c6">金额</th><th class="c7">状态</th>
                   </tr></thead>
                   <tbody id="purHistBody"></tbody>
                 </table>
               </div>
               <div id="purHistMsg" class="redhint"></div>
-              <p class="pur-dt pur-hist-note">同名药材会自动关联多个（每个都会写入进价历史）；下拉里没有的药可直接「新建」。不勾「写入库存」＝只记进货价，库存不动。</p>
+              <p class="pur-dt pur-hist-note">同名药材会自动关联多个（每个都会写入进价历史）；下拉里没有的药可直接「新建」。某个月已有进货单时，可在该月标题上选「保留原单」或「覆盖该月」。不勾「写入库存」＝只记进货价，库存不动。</p>
             </div>
             <div class="pur-ma">
               <button type="button" class="mini" onclick="Purchase.histCancel()">取消</button>
@@ -4814,61 +4813,73 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
           .pur-dh{ margin:8px 0 0; font-size:13px; font-weight:600; color:var(--neutral-title); }
           .pur-dl{ margin:6px 0 0; padding-left:18px; font-size:13px; color:var(--neutral-6); line-height:1.9; }
           .pur-dl b{ color:var(--pri-deep); }
-          .pur-mw.wide{ width:min(1340px,96vw); }
+          .pur-mw.wide{ width:min(1240px,97vw); }
           .pur-hist-bar{ display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin:0 0 10px; font-size:12px; color:var(--neutral-6); }
           .pur-hist-y{ width:70px; height:28px; box-sizing:border-box; padding:0 6px; font-family:inherit; font-size:12px;
             border:1px solid var(--neutral-3); border-radius:6px; background:var(--n-white); color:var(--neutral-title); }
           .pur-hist-chk{ display:flex; align-items:center; gap:5px; cursor:pointer; }
           .pur-hist-stat{ margin-left:auto; font-weight:600; color:var(--pri-deep); }
-          .pur-hist-wrap{ max-height:58vh; overflow:auto; border:1px solid var(--neutral-2); border-radius:8px; }
-          .pur-hist-tbl{ border-collapse:collapse; font-size:12px; width:100%; min-width:1180px; table-layout:auto; }
+          .pur-hist-wrap{ max-height:58vh; overflow-y:auto; overflow-x:hidden; border:1px solid var(--neutral-2); border-radius:8px; }
+          .pur-hist-tbl{ border-collapse:collapse; font-size:12px; width:100%; table-layout:fixed; }
           .pur-hist-tbl th{ position:sticky; top:0; z-index:2; background:var(--neutral-0,#fbfbfa); text-align:left;
-            font-weight:600; color:var(--neutral-6); padding:7px 10px; border-bottom:1px solid var(--neutral-2); white-space:nowrap; }
-          .pur-hist-tbl td{ padding:5px 10px; border-bottom:1px solid var(--neutral-1,#f0f0ee); vertical-align:middle; white-space:nowrap; }
-          .pur-hist-tbl .c1{ width:46px; text-align:center; }
-          .pur-hist-tbl .c2{ width:104px; }
-          .pur-hist-tbl .c3{ width:130px; }
-          .pur-hist-tbl .c4{ width:340px; }
-          .pur-hist-tbl .c5{ width:70px; text-align:right; }
-          .pur-hist-tbl .c6{ width:56px; }
-          .pur-hist-tbl .c7{ width:88px; text-align:right; }
-          .pur-hist-tbl .c8{ width:90px; text-align:right; }
-          .pur-hist-tbl .c9{ width:110px; color:var(--neutral-5,#8a8f98); }
+            font-weight:600; color:var(--neutral-6); padding:7px 8px; border-bottom:1px solid var(--neutral-2); white-space:nowrap; }
+          .pur-hist-tbl td{ padding:5px 8px; border-bottom:1px solid var(--neutral-1,#f0f0ee); vertical-align:middle;
+            white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+          .pur-hist-tbl .c1{ width:42px; text-align:center; }
+          .pur-hist-tbl .c2{ width:96px; }
+          .pur-hist-tbl .c3{ width:112px; }
+          .pur-hist-tbl .c4{ width:auto; }
+          .pur-hist-tbl .c5{ width:132px; text-align:right; }
+          .pur-hist-tbl .c6{ width:92px; text-align:right; }
+          .pur-hist-tbl .c7{ width:96px; color:var(--neutral-5,#8a8f98); }
           .pur-hist-tbl tr.pur-hist-m td{ background:var(--pri-soft,#eef6f0); font-weight:700; color:var(--pri-deep);
-            padding:9px 10px; position:sticky; top:30px; z-index:1; }
-          .pur-hist-m select{ height:26px; font-family:inherit; font-size:12px; margin-left:8px; border-radius:6px;
-            border:1px solid var(--neutral-3); background:var(--n-white); color:var(--neutral-title); }
+            padding:8px; position:sticky; top:30px; z-index:1; }
+          .pur-hist-m .seg{ display:inline-flex; margin-left:10px; vertical-align:middle; }
+          /* 弹窗内的按钮要压掉全局 button 的灰底/边框/34px 最小高 */
+          #purHistModal .pur-hist-m .seg button{ height:24px!important; min-height:24px!important; padding:0 10px!important;
+            font-family:inherit; font-size:12px; cursor:pointer; line-height:22px!important; font-weight:400;
+            border:1px solid var(--neutral-3)!important; background:var(--n-white)!important; color:var(--neutral-6)!important;
+            border-radius:0!important; box-shadow:none!important; }
+          #purHistModal .pur-hist-m .seg button:first-child{ border-radius:6px 0 0 6px!important; border-right:0!important; }
+          #purHistModal .pur-hist-m .seg button:last-child{ border-radius:0 6px 6px 0!important; }
+          #purHistModal .pur-hist-m .seg button.on{ background:var(--pri)!important; border-color:var(--pri)!important;
+            color:#fff!important; font-weight:600; }
+          .pur-hist-flag{ color:#a7720a; font-weight:600; }
           .pur-hist-tbl tr.pur-hist-d td{ background:var(--neutral-0,#fbfbfa); color:var(--neutral-6); font-weight:600;
-            padding:6px 10px 6px 26px; border-bottom:1px solid var(--neutral-2); }
-          .pur-hist-tbl tr.ok td.c9{ color:#2e7d4f; }
+            padding:6px 8px 6px 24px; border-bottom:1px solid var(--neutral-2); }
+          .pur-hist-tbl tr.ok td.c7{ color:#2e7d4f; }
           .pur-hist-tbl tr.warn{ background:#fff9e8; }
-          .pur-hist-tbl tr.warn td.c9{ color:#a7720a; }
+          .pur-hist-tbl tr.warn td.c7{ color:#a7720a; }
           .pur-hist-tbl tr.bad{ background:#fdeeee; }
-          .pur-hist-tbl tr.bad td.c9{ color:var(--danger,#c0392b); }
+          .pur-hist-tbl tr.bad td.c7{ color:var(--danger,#c0392b); }
           .pur-hist-tbl tr.off{ opacity:.45; }
-          .pur-hist-in{ width:100%; min-width:140px; height:26px; box-sizing:border-box; padding:0 6px;
+          .pur-hist-in{ flex:1 1 0; min-width:64px; width:auto; height:26px; box-sizing:border-box; padding:0 6px;
             font-family:inherit; font-size:12px; border:1px solid var(--neutral-3); border-radius:6px;
             background:var(--n-white); color:var(--neutral-title); }
           .pur-hist-in:focus{ outline:none; border-color:var(--pri); box-shadow:0 0 0 2px var(--pri-soft); }
-          .pur-hist-pick{ display:flex; align-items:center; gap:4px; flex-wrap:nowrap; min-width:300px; }
-          .pur-hist-chip{ display:inline-flex; align-items:center; gap:4px; height:24px; padding:0 4px 0 8px;
+          .pur-hist-pick{ display:flex; align-items:center; gap:5px; flex-wrap:nowrap; overflow:hidden; }
+          .pur-hist-chip{ display:inline-flex; align-items:center; gap:2px; height:24px; padding:0 2px 0 9px;
             border-radius:12px; background:var(--pri-soft,#eef6f0); color:var(--pri-deep,#15803d);
-            font-size:12px; white-space:nowrap; }
-          .pur-hist-chip i{ font-style:normal; opacity:.7; }
-          .pur-hist-chip button{ width:16px; height:16px; padding:0; border:0; border-radius:8px; cursor:pointer;
-            background:transparent; color:inherit; line-height:16px; font-size:13px; }
-          .pur-hist-chip button:hover{ background:rgba(0,0,0,.08); }
-          .pur-hist-ac{ position:fixed; z-index:9999; max-height:240px; overflow:auto; min-width:220px;
+            font-size:12px; white-space:nowrap; flex:0 0 auto; }
+          #purHistModal .pur-hist-chip button{ width:18px!important; height:18px!important; min-height:18px!important;
+            padding:0!important; margin:0!important; border:0!important; border-radius:50%!important;
+            background:transparent!important; box-shadow:none!important; color:#7d9e8b!important;
+            line-height:18px!important; font-size:12px; text-align:center; cursor:pointer;
+            transition:background .15s,color .15s; }
+          #purHistModal .pur-hist-chip button:hover{ background:rgba(21,128,61,.14)!important; color:#b5462f!important; }
+          .pur-hist-ac{ position:fixed; z-index:9999; max-height:260px; overflow:auto;
             background:var(--n-white); border:1px solid var(--neutral-3); border-radius:8px;
             box-shadow:0 10px 28px rgba(0,0,0,.14); padding:4px; }
-          .pur-hist-ac .it{ display:flex; align-items:center; justify-content:space-between; gap:12px;
-            padding:6px 8px; border-radius:6px; cursor:pointer; font-size:12px; white-space:nowrap; }
+          .pur-hist-ac .it{ display:flex; align-items:center; justify-content:space-between; gap:16px;
+            padding:6px 10px; border-radius:6px; cursor:pointer; font-size:12px; white-space:nowrap; }
           .pur-hist-ac .it:hover,.pur-hist-ac .it.on{ background:var(--pri-soft,#eef6f0); }
           .pur-hist-ac .it b{ font-weight:600; color:var(--neutral-title); }
-          .pur-hist-ac .it span{ color:var(--neutral-5,#8a8f98); font-size:11px; }
+          .pur-hist-ac .it span{ color:var(--neutral-5,#8a8f98); font-size:11px; flex:0 0 auto; padding-left:4px; }
           .pur-hist-ac .new{ color:var(--pri-deep,#15803d); font-weight:600; }
-          .pur-hist-ac .new span{ display:block; color:var(--neutral-5,#8a8f98); font-weight:400; font-size:11px; }
-          .pur-hist-note{ margin-top:10px; font-size:11px; }
+          .pur-hist-note{ margin:10px 0 2px; font-size:11px; line-height:1.6; }
+          #purHistMsg:empty{ display:none; }
+          #purHistMsg{ margin:10px 0 0; }
+          .pur-hist-tbl .c5 em{ font-style:normal; color:var(--neutral-5,#8a8f98); }
         </style>
         <style>
           .pur-form{padding:4px 2px;max-width:1120px}
@@ -20425,6 +20436,8 @@ var Purchase = (function(){
     if(!_hist) return;
     if(typeof histAcClose==='function') histAcClose();
     var body=$('purHistBody'); if(!body) return;
+    var wrap=document.querySelector('#purHistModal .pur-hist-wrap');
+    var keepTop=wrap?wrap.scrollTop:0;   /* 重绘后保持滚动位置，避免整块内容跳动/左移 */
     var y=$('purHistYear'); if(y) y.value=_hist.year;
     var st=$('purHistStock'); if(st) st.checked=!!_hist.stock;
     var groups={}, order=[];
@@ -20445,14 +20458,16 @@ var Purchase = (function(){
       var ex=m?findByMonth(m):null;
       var mode=m?(_hist.conflict[m]||(ex?'skip':'import')):'skip';
       if(m) _hist.conflict[m]=mode;
-      html+='<tr class="pur-hist-m"><td colspan="9">'
+      html+='<tr class="pur-hist-m"><td colspan="7">'
         + (m?esc(monthLabel(m)):'未识别到日期（不会导入）')
         + ' · 已确认 '+cnt+' 味 · ¥'+fmt2(sum)
-        + (ex?(' <span style="color:#a7720a">该月已有单据</span>'
-            + '<select data-k="mode" data-m="'+esc(m)+'">'
-            + '<option value="skip"'+(mode==='skip'?' selected':'')+'>跳过整月</option>'
-            + '<option value="import"'+(mode==='import'?' selected':'')+'>覆盖整月</option>'
-            + '</select>'):'')
+        + (ex?(' <span class="pur-hist-flag">该月已有单据</span>'
+            + '<span class="seg">'
+            + '<button type="button" data-k="mode" data-m="'+esc(m)+'" data-v="skip"'
+            + (mode==='skip'?' class="on"':'')+' title="这个月不动，保留原来的进货单">保留原单</button>'
+            + '<button type="button" data-k="mode" data-m="'+esc(m)+'" data-v="import"'
+            + (mode==='import'?' class="on"':'')+' title="删掉该月原来的进货单，用这次导入的数据替换">覆盖该月</button>'
+            + '</span>'):'')
         + '</td></tr>';
       /* 月内再按进货日期分组 */
       var dts=[], bydt={};
@@ -20465,7 +20480,7 @@ var Purchase = (function(){
       dts.forEach(function(dt){
         var drs=bydt[dt], dc=0, ds=0;
         drs.forEach(function(r){ if(!r.skip && r.picks && r.picks.length){ dc++; ds+=histAmt(r); } });
-        html+='<tr class="pur-hist-d"><td colspan="9">'
+        html+='<tr class="pur-hist-d"><td colspan="7">'
           + (dt?esc(histDateLabel(dt)):'未识别日期')
           + ' · '+dc+' 味 · ¥'+fmt2(ds)+'</td></tr>';
         drs.forEach(function(r){
@@ -20479,20 +20494,19 @@ var Purchase = (function(){
           html+='<tr class="'+cls+'" data-i="'+r._i+'">'
             +'<td class="c1"><input type="checkbox" data-k="skip"'+(r.skip?'':' checked')+'></td>'
             +'<td class="c2">'+esc(r.dt||'—')+'</td>'
-            +'<td class="c3">'+esc(r.name)+(r.lv?' <span style="color:#8a8f98">('+esc(r.lv)+')</span>':'')+'</td>'
+            +'<td class="c3" title="'+esc(r.name)+'">'+esc(r.name)+(r.lv?' <span style="color:#8a8f98">('+esc(r.lv)+')</span>':'')+'</td>'
             +'<td class="c4"><div class="pur-hist-pick">'+chips
               +'<input class="pur-hist-in" data-k="pick" autocomplete="off" placeholder="'
               +(hasP?'再加一个':'搜索药名/拼音，没有就新建')+'"></div></td>'
-            +'<td class="c5">'+(r.qty||'')+'</td>'
-            +'<td class="c6">'+esc(r.unit||'')+'</td>'
-            +'<td class="c7">'+(r.cost||'')+'</td>'
-            +'<td class="c8">¥'+fmt2(histAmt(r))+'</td>'
-            +'<td class="c9">'+esc(histRowStatus(r))+'</td>'
+            +'<td class="c5">'+(r.qty||'')+(r.unit?' '+esc(r.unit):'')+' <em>×</em> '+(r.cost||'')+'</td>'
+            +'<td class="c6">¥'+fmt2(histAmt(r))+'</td>'
+            +'<td class="c7">'+esc(histRowStatus(r))+'</td>'
             +'</tr>';
         });
       });
     });
     body.innerHTML=html;
+    if(wrap) wrap.scrollTop=keepTop;
     body.onchange=histChange;
     body.onclick=histClick;
     var ins=body.querySelectorAll('.pur-hist-in');
@@ -20507,7 +20521,14 @@ var Purchase = (function(){
   }
   function histClick(e){
     var t=e&&e.target; if(!t || !_hist) return;
-    if(t.getAttribute && t.getAttribute('data-k')==='unpick'){
+    var k=t.getAttribute && t.getAttribute('data-k');
+    if(k==='mode'){
+      var mm=t.getAttribute('data-m'), vv=t.getAttribute('data-v');
+      if(mm) _hist.conflict[mm]=vv;
+      histRender();
+      return;
+    }
+    if(k==='unpick'){
       var tr=t.parentNode; while(tr && tr.tagName!=='TR') tr=tr.parentNode;
       if(!tr) return;
       var r=_hist.rows[parseInt(tr.getAttribute('data-i'),10)]; if(!r) return;
@@ -20520,9 +20541,7 @@ var Purchase = (function(){
   }
   function histChange(e){
     var t=e&&e.target; if(!t || !_hist) return;
-    var k=t.getAttribute('data-k');
-    if(k==='mode'){ _hist.conflict[t.getAttribute('data-m')]=t.value; histRender(); return; }
-    if(k!=='skip') return;
+    if(t.getAttribute('data-k')!=='skip') return;
     var tr=t.parentNode; while(tr && tr.tagName!=='TR') tr=tr.parentNode;
     if(!tr) return;
     var r=_hist.rows[parseInt(tr.getAttribute('data-i'),10)]; if(!r) return;
@@ -20584,7 +20603,7 @@ var Purchase = (function(){
     });
     if(q){
       _hac.items.push({name:q, isNew:true});
-      html+='<div class="it new" data-n="'+esc(q)+'" data-new="1">＋ 新建药材「'+esc(q)+'」<span>建到药品库（单位按表格单位，默认 g），以后可直接匹配</span></div>';
+      html+='<div class="it new" data-n="'+esc(q)+'" data-new="1">＋ 新建药材「'+esc(q)+'」</div>';
     }
     if(!html) html='<div class="it" style="color:#8a8f98;cursor:default">没有匹配的药材，输入完整药名后可直接新建</div>';
     el.innerHTML=html;
@@ -20592,7 +20611,7 @@ var Purchase = (function(){
     el.style.display='block';
     el.style.left=Math.max(8,Math.min(r.left, window.innerWidth-260))+'px';
     el.style.top=(r.bottom+4)+'px';
-    el.style.width=Math.max(260,Math.min(360,r.width+80))+'px';
+    el.style.width=Math.max(300,Math.min(420,r.width+140))+'px';
     el.onmousedown=function(ev){
       var it=ev.target; while(it && it!==el && !it.getAttribute('data-n')) it=it.parentNode;
       if(!it || it===el) return;
@@ -20703,7 +20722,7 @@ var Purchase = (function(){
       if(mode==='skip'){ skipped.push(m); return; }
       todo.push({m:m, rows:groups[m]});
     });
-    if(!todo.length){ histMsg('这些月份都选了「跳过整月」，没有可导入的数据'); return; }
+    if(!todo.length){ histMsg('这些月份都选了「保留原单」，没有可导入的数据'); return; }
     histAcClose();
     closeM('purHistModal');
     histMsg('');
