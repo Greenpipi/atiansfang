@@ -4861,6 +4861,16 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
           .pur-hist-tbl tr.pur-hist-m td{ background:var(--pri-soft,#eef6f0); font-weight:700; color:var(--pri-deep);
             padding:8px; position:sticky; top:30px; z-index:1; }
           .pur-hist-flag{ color:#a7720a; font-weight:600; }
+          .pur-hist-setdate{ display:inline-flex; align-items:center; gap:6px; margin-left:14px;
+            font-weight:400; color:var(--neutral-6); }
+          #purHistModal .pur-hist-date{ height:26px!important; min-height:26px!important; padding:0 6px!important;
+            box-sizing:border-box; font-family:inherit; font-size:12px; border:1px solid var(--neutral-3)!important;
+            border-radius:6px!important; background:var(--n-white)!important; color:var(--neutral-title);
+            box-shadow:none!important; }
+          #purHistModal .pur-hist-setbtn{ height:26px!important; min-height:26px!important; padding:0 10px!important;
+            font-family:inherit; font-size:12px; line-height:24px!important; cursor:pointer;
+            border:1px solid var(--pri)!important; border-radius:6px!important; background:var(--pri)!important;
+            color:#fff!important; box-shadow:none!important; }
           .pur-hist-tbl tr.pur-hist-d td{ background:var(--neutral-0,#fbfbfa); color:var(--neutral-6); font-weight:600;
             padding:6px 8px 6px 24px; border-bottom:1px solid var(--neutral-2); }
           .pur-hist-tbl tr.ok td.c7{ color:#2e7d4f; }
@@ -20640,8 +20650,10 @@ var Purchase = (function(){
       if(!a) return 1; if(!b) return -1;
       return a<b?-1:(a>b?1:0);
     });
-    /* 月份标签页：一次只看一个月，切换不丢已勾选/已关联的状态 */
-    if(!_hist.month || order.indexOf(_hist.month)<0) _hist.month=order[0]||'';
+    /* 月份标签页：一次只看一个月，切换不丢已勾选/已关联的状态（无日期用空字符串表示） */
+    var hasM=false;
+    for(var mi=0;mi<order.length;mi++){ if(order[mi]===_hist.month){ hasM=true; break; } }
+    if(_hist.month==null || !hasM) _hist.month=order[0]||'';
     var tabs=$('purHistTabs');
     if(tabs){
       tabs.innerHTML=order.map(function(m){
@@ -20661,9 +20673,11 @@ var Purchase = (function(){
       rows.forEach(function(r){ if(!r.skip && r.picks && r.picks.length){ cnt++; sum+=histAmt(r); } });
       var ex=m?findByMonth(m):null;
       html+='<tr class="pur-hist-m"><td colspan="6">'
-        + (m?esc(monthLabel(m)):'未识别到日期（不会导入）')
+        + (m?esc(monthLabel(m)):'没有日期的行')
         + ' · 已确认 '+cnt+' 味 · ¥'+fmt2(sum)
         + (ex?' <span class="pur-hist-flag">该月已有单据，导入会整月替换</span>':'')
+        + (m?'':'<span class="pur-hist-setdate">归到 <input type="date" class="pur-hist-date" id="purHistNoDate"> '
+            + '<button type="button" class="pur-hist-setbtn" data-k="setdate">应用</button></span>')
         + '</td></tr>';
       /* 月内再按进货日期分组 */
       var dts=[], bydt={};
@@ -20704,6 +20718,11 @@ var Purchase = (function(){
     if(wrap) wrap.scrollTop=keepTop;
     body.onchange=histChange;
     body.onclick=histClick;
+    var nd=$('purHistNoDate');
+    if(nd){
+      nd.value=_hist.noDate||'';
+      nd.onchange=function(){ _hist.noDate=nd.value; };
+    }
     var nums=body.querySelectorAll('.pur-hist-num');
     for(var n=0;n<nums.length;n++){
       (function(inp){
@@ -20738,6 +20757,7 @@ var Purchase = (function(){
       if(wrap) wrap.scrollTop=0;
       return;
     }
+    if(k==='setdate'){ histApplyDate(); return; }
     if(k==='addpick'){
       histAcOpenAt(t);
       return;
@@ -20752,6 +20772,22 @@ var Purchase = (function(){
       r.suspect=false;
       histRender();
     }
+  }
+  /* 把「没有日期」的行归到指定进货日期（归完后自动进入对应月份标签） */
+  function histApplyDate(){
+    if(!_hist) return;
+    var nd=$('purHistNoDate');
+    var v=String((nd&&nd.value)||_hist.noDate||'').slice(0,10);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){ histMsg('请先选择这些行要归到的进货日期'); return; }
+    _hist.noDate=v;
+    var n=0;
+    _hist.rows.forEach(function(r){
+      if(!r.dt){ r.dt=v; r.month=v.slice(0,7); n++; }
+    });
+    if(!n){ histMsg('已经没有缺日期的行了'); return; }
+    _hist.month=v.slice(0,7);
+    histRender();
+    toast('已把 '+n+' 行归到 '+v);
   }
   function histChange(e){
     var t=e&&e.target; if(!t || !_hist) return;
@@ -20927,14 +20963,18 @@ var Purchase = (function(){
   }
   function histConfirm(){
     if(!_hist) return;
-    var groups={}, order=[];
+    var groups={}, order=[], noDate=0;
     _hist.rows.forEach(function(r){
-      if(r.skip || !r.picks || !r.picks.length || !r.dt) return;
+      if(r.skip || !r.picks || !r.picks.length) return;
+      if(!r.dt){ noDate++; return; }      /* 没有日期的行不导入，导入后用提示告知 */
       var m=r.dt.slice(0,7);
       if(!groups[m]){ groups[m]=[]; order.push(m); }
       groups[m].push(r);
     });
-    if(!order.length){ histMsg('没有可导入的行：请勾选要导入的行，并给每行关联至少一味药材'); return; }
+    if(!order.length){
+      histMsg(noDate?('还有 '+noDate+' 行没有日期：请到「无日期」标签里选好日期再导入'):'没有可导入的行：请勾选要导入的行，并给每行关联至少一味药材');
+      return;
+    }
     var stock=!!_hist.stock;
     /* 该月已有单据时直接整月替换（不再让用户选） */
     var todo=order.sort().map(function(m){ return {m:m, rows:groups[m]}; });
@@ -20984,7 +21024,7 @@ var Purchase = (function(){
       S.loaded=true; S.loadedAt=Date.now();
       renderList();
       if(stock){ try{ if(typeof renderDrugTable==='function') renderDrugTable(); }catch(e){} }
-      toast('历史导入完成：'+months+' 个月 / '+added+' 味药'+(stock?'（含库存）':'（只记价格）'));
+      toast('历史导入完成：'+months+' 个月 / '+added+' 味药'+(stock?'（含库存）':'（只记价格）')+(noDate?('；'+noDate+' 行没有日期未导入'):''));
     }).catch(function(e){
       S.loaded=true; S.loadedAt=Date.now();
       renderList();
