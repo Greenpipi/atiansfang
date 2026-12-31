@@ -4774,6 +4774,7 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
                 <span class="pur-hist-stat" id="purHistStat"></span>
               </div>
               <div class="pur-hist-sheets" id="purHistSheets"></div>
+              <div class="pur-hist-tabs" id="purHistTabs"></div>
               <div class="pur-hist-wrap">
                 <table class="pur-hist-tbl">
                   <thead><tr>
@@ -4784,7 +4785,7 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
                 </table>
               </div>
               <div id="purHistMsg" class="redhint"></div>
-              <p class="pur-dt pur-hist-note">同名药材会自动关联多个（每个都会写入进价历史）；鼠标移到某一行时，关联药材右侧会出现「＋」，可再加一味或新建药材。某个月已有单据时，导入会整月替换。不勾「写入库存」＝只记进货价，库存不动。</p>
+              <p class="pur-dt pur-hist-note">上方按月切换查看（⚠ 表示该月已有单据，导入会整月替换）；点「开始导入」会把所有月份一起写入。同名药材会自动关联多个；鼠标移到某一行时，关联药材右侧会出现「＋」，可再加一味或新建药材。不勾「写入库存」＝只记进货价，库存不动。</p>
             </div>
             <div class="pur-ma">
               <button type="button" class="mini" onclick="Purchase.histCancel()">取消</button>
@@ -4822,6 +4823,15 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
           .pur-hist-stat{ margin-left:auto; font-weight:600; color:var(--pri-deep); }
           .pur-hist-sheets{ font-size:11px; color:var(--neutral-5,#8a8f98); margin:-4px 0 8px; }
           .pur-hist-sheets:empty{ display:none; }
+          .pur-hist-tabs{ display:flex; gap:6px; flex-wrap:wrap; margin:0 0 8px; }
+          #purHistModal .pur-hist-tab{ height:30px!important; min-height:30px!important; padding:0 12px!important;
+            font-family:inherit; font-size:12px; line-height:28px!important; cursor:pointer;
+            border:1px solid var(--neutral-3)!important; background:var(--n-white)!important;
+            color:var(--neutral-6)!important; border-radius:8px!important; box-shadow:none!important; font-weight:400; }
+          #purHistModal .pur-hist-tab i{ font-style:normal; opacity:.65; margin-left:3px; font-size:11px; }
+          #purHistModal .pur-hist-tab.on{ background:var(--pri)!important; border-color:var(--pri)!important;
+            color:#fff!important; font-weight:600; }
+          #purHistModal .pur-hist-tab.on i{ opacity:.9; }
           .pur-hist-wrap{ max-height:58vh; overflow-y:auto; overflow-x:hidden; border:1px solid var(--neutral-2); border-radius:8px; }
           .pur-hist-tbl{ border-collapse:collapse; font-size:12px; width:100%; table-layout:fixed; }
           .pur-hist-tbl th{ position:sticky; top:0; z-index:2; background:var(--neutral-0,#fbfbfa); text-align:left;
@@ -20568,8 +20578,23 @@ var Purchase = (function(){
       if(!a) return 1; if(!b) return -1;
       return a<b?-1:(a>b?1:0);
     });
+    /* 月份标签页：一次只看一个月，切换不丢已勾选/已关联的状态 */
+    if(!_hist.month || order.indexOf(_hist.month)<0) _hist.month=order[0]||'';
+    var tabs=$('purHistTabs');
+    if(tabs){
+      tabs.innerHTML=order.map(function(m){
+        var rs=groups[m], cnt=0;
+        rs.forEach(function(r){ if(r.picks && r.picks.length) cnt++; });
+        var label=m?monthLabel(m):'无日期';
+        if(m && findByMonth(m)) label+=' ⚠';
+        return '<button type="button" class="pur-hist-tab'+((m===_hist.month)?' on':'')
+          +'" data-k="month" data-m="'+esc(m)+'" title="'+esc(m?('该月 '+rs.length+' 行'):('未识别日期的 '+rs.length+' 行'))+'">'
+          +esc(label)+' <i>'+rs.length+'</i></button>';
+      }).join('');
+      tabs.onclick=histClick;
+    }
     var html='';
-    order.forEach(function(m){
+    order.filter(function(m){ return m===_hist.month; }).forEach(function(m){
       var rows=groups[m], cnt=0, sum=0;
       rows.forEach(function(r){ if(!r.skip && r.picks && r.picks.length){ cnt++; sum+=histAmt(r); } });
       var ex=m?findByMonth(m):null;
@@ -20644,6 +20669,13 @@ var Purchase = (function(){
   function histClick(e){
     var t=e&&e.target; if(!t || !_hist) return;
     var k=t.getAttribute && t.getAttribute('data-k');
+    if(k==='month'){
+      _hist.month=t.getAttribute('data-m')||'';
+      histRender();
+      var wrap=document.querySelector('#purHistModal .pur-hist-wrap');
+      if(wrap) wrap.scrollTop=0;
+      return;
+    }
     if(k==='addpick'){
       histAcOpenAt(t);
       return;
