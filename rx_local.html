@@ -4637,6 +4637,7 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
           <div class="wp-peek-bd" id="wpPeekBody"></div>
         </div>
         <div class="wp-price-tip" id="wpPriceTip"></div>
+        <div class="wp-price-tip" id="dmCostTip"></div>
         <!-- 批量结款：生成的结款明细图片（可复制 / 下载，发客户核对付款） -->
         <div class="modal" id="wpPayModal">
           <div class="wp-mw wp-pay-mw">
@@ -10807,6 +10808,33 @@ SUPA.loadAllCostLogs=function(){
 SUPA.addCostLog=function(row){
   return SUPA.q('drug_cost_log', {method:'POST', body:row});
 };
+/* 进货价「近一年」筛选 + 同月同价合并（2026-12-31 用户要求）：
+   · 只看今天往前推一年的记录；
+   · 同一个月里价格相同的只保留一条（取该月最新那条），避免一个月进好几次同一价格刷屏。
+   rows 里的日期字段 / 价格字段名可指定（成本流水用 dt/cost，WPlan 里是 t/p）。 */
+function costWithinYear(rows, tKey, pKey){
+  var d=new Date(); d.setFullYear(d.getFullYear()-1);
+  var pd=function(x){ return (x<10?'0':'')+x; };
+  var cutoff=d.getFullYear()+'-'+pd(d.getMonth()+1)+'-'+pd(d.getDate());
+  var list=[], out=[], seen={}, i;
+  for(i=0;i<(rows||[]).length;i++){
+    var r=rows[i]; if(!r) continue;
+    var t=String(r[tKey]||''), p=parseFloat(r[pKey]);
+    if(!t || !isFinite(p)) continue;
+    list.push({t:t, p:p});
+  }
+  list.sort(function(a,b){ return a.t<b.t?1:(a.t>b.t?-1:0); });   /* 新的在前 */
+  for(i=0;i<list.length;i++){
+    var x=list[i], day=x.t.slice(0,10), mm=x.t.slice(0,7);
+    if(day && day<cutoff) continue;
+    if(!/^\d{4}-\d{2}$/.test(mm)) continue;
+    var k=mm+'|'+(Math.round(x.p*1000)/1000);
+    if(seen[k]) continue;
+    seen[k]=1;
+    out.push({t:x.t, m:mm, p:x.p});
+  }
+  return out;
+}
 /* ---------- 3. 拉取「我新录的处方」（is_hist=false）并成本机 SAVED ---------- */
 /* 姓名+日期指纹：只用于「60 秒内连点保存」的防重复（见 saveRx）。
    ⚠️ 这个口径**只在这个场景用**，绝不能拿去做展示层的去重：
@@ -14210,6 +14238,103 @@ var StockDeduct=(function(){
   return { onRx:onRx, offRx:offRx, onBlock:onBlock, offBlock:offBlock, onOrder:onOrder, offOrder:offOrder,
            rxConsume:rxConsume, blockConsume:blockConsume };
 })();
+/* =====================================================================
+   药物管理：进货价悬停 → 近一年进货价
+   · 悬停「进货价」单元格显示该药近 12 个月的进货价；
+   · 同月且价格相同只显示一条（costWithinYear 统一处理）；
+   · 数据优先用进货模块已缓存的成本流水，没有再去云端拉。
+   ===================================================================== */
+var DmCostTip=(function(){
+  var cache={}, hideT=null, seq=0, curKey='';
+  function tipEl(){ return $('dmCostTip'); }
+  function rowsOf(name){
+    if(Object.prototype.hasOwnProperty.call(cache,name)) return Promise.resolve(cache[name]);
+    var st=(typeof Purchase!=='undefined'&&Purchase._state)?Purchase._state:null;
+    if(st && st.log && st.log.length){
+      var out=[], lg=st.log;
+      for(var i=0;i<lg.length;i++){
+        var x=lg[i];
+        if(x && String(x.drug||x.name||'')===String(name)) out.push({dt:x.dt||x.created_at||'', cost:x.cost});
+      }
+      cache[name]=out;
+      return Promise.resolve(out);
+    }
+    if(typeof SUPA==='undefined' || !SUPA.on) return Promise.resolve([]);
+    return SUPA.loadCostLog(name).then(function(rows){ cache[name]=rows||[]; return cache[name]; },
+      function(){ cache[name]=[]; return []; });
+  }
+  function render(rows){
+    var list=costWithinYear(rows,'dt','cost');
+    if(!list.length) return '<div class="sec"><h4>近一年进货价</h4><div class="empty">近一年没有进货记录</div></div>';
+    var h='<div class="sec"><h4>近一年进货价（同月同价合并）</h4>';
+    var n=Math.min(list.length,24);
+    for(var i=0;i<n;i++){
+      h+='<div class="row"><span>'+esc(list[i].m)+'</span><span class="p">¥'+money(list[i].p)+' / kg</span></div>';
+    }
+    if(list.length>n) h+='<div class="empty">……共 '+list.length+' 个月</div>';
+    return h+'</div>';
+  }
+  function place(tip, td){
+    var r=td.getBoundingClientRect(), vw=window.innerWidth, vh=window.innerHeight;
+    var w=Math.min(280, vw-16);
+    tip.style.width=w+'px';
+    tip.style.display='block';
+    tip.style.maxHeight=Math.min(320, vh-16)+'px';
+    var h=tip.offsetHeight||120;
+    var left=Math.max(8, Math.min(r.left, vw-w-8));
+    var top=r.bottom+6;
+    if(top+h>vh-8) top=Math.max(8, r.top-h-6);
+    tip.style.left=left+'px'; tip.style.top=top+'px'; tip.style.bottom='auto';
+  }
+  function show(td, d){
+    var tip=tipEl(); if(!tip || !d) return;
+    /* 悬浮窗挂到 body：避免被打印页/表格容器裁切 */
+    if(tip.parentNode!==document.body) document.body.appendChild(tip);
+    if(hideT){ clearTimeout(hideT); hideT=null; }
+    var key=d.n;
+    if(curKey===key && tip.style.display==='block') return;
+    curKey=key;
+    var token=++seq;
+    tip.innerHTML='<div class="sec"><h4>近一年进货价</h4><div class="empty">加载中…</div></div>';
+    place(tip, td);
+    rowsOf(d.n).then(function(rows){
+      if(token!==seq) return;
+      tip.innerHTML=render(rows);
+      place(tip, td);
+    });
+  }
+  function hideNow(){
+    if(hideT){ clearTimeout(hideT); hideT=null; }
+    var tip=tipEl(); if(tip) tip.style.display='none';
+    curKey='';
+  }
+  function hideSoon(){
+    if(hideT) clearTimeout(hideT);
+    hideT=setTimeout(hideNow,140);
+  }
+  function bind(){
+    var body=$('dmBody'); if(!body || bind.done) return; bind.done=true;
+    body.addEventListener('mouseover',function(e){
+      var td=e.target.closest && e.target.closest('td[data-f="bp"]');
+      if(!td || td.querySelector('input')) return;
+      var tr=td.closest('tr[data-i]'); if(!tr) return;
+      var d=drugsList[+tr.getAttribute('data-i')]; if(d) show(td, d);
+    });
+    body.addEventListener('mouseout',function(e){
+      var td=e.target.closest && e.target.closest('td[data-f="bp"]');
+      if(td) hideSoon();
+    });
+    /* 点单元格进入编辑 → 立刻收起浮窗，别挡住输入框 */
+    body.addEventListener('click',hideNow);
+    var tip=tipEl();
+    if(tip){
+      tip.addEventListener('mouseenter',function(){ if(hideT){ clearTimeout(hideT); hideT=null; } });
+      tip.addEventListener('mouseleave',hideSoon);
+    }
+    window.addEventListener('scroll',hideSoon,true);
+  }
+  return { bind:bind, hide:hideNow, _rowsOf:rowsOf };
+})();
 /* ---------- 药物管理：行内编辑（inline edit） ----------
    默认每个单元格只渲染纯文本 <span>，表格里没有常驻输入框；
    点单元格 → 原地换成 <input>；失焦 / 回车保存并回到文本；Esc 取消恢复原值；
@@ -15601,6 +15726,8 @@ $('btnSave').onclick=function(){
     if(tr) window.dmHoverGroup(tr.getAttribute('data-i'));
   });
   $('dmBody').addEventListener('mouseleave',function(){ window.dmHoverGroup(null); });
+  /* 悬停「进货价」→ 近一年进货价（同月同价合并） */
+  try{ DmCostTip.bind(); }catch(e){ console.warn('进货价悬停初始化失败:', e&&e.message); }
   /* 表格渲染时用不到 data-i，所以插入/定位都靠它 */
   $('dmAdd').onclick=function(){
     /* 「添加」= 在目录末尾**新增一条真正的空记录**，绝不复用任何已有行的编辑逻辑。
@@ -17814,11 +17941,11 @@ var WPlan = (function(){
     for(i=0;i<costs.length;i++){
       if(costs[i] && costs[i].cost != null) costArr.push({t:costs[i].dt, p:costs[i].cost});
     }
-    costArr = sortTop(costArr);
+    costArr = costWithinYear(sortTop(costArr), 't', 'p');   /* 近一年，同月同价只留一条 */
     var gLabel = guest || '未指定客人';
     return tipSection('客户历史成交（' + gLabel + '专属）', cust, unit, cv)
       + tipSection('其他历史成交', other, unit, cv)
-      + tipSection('历史进货价', costArr, 'kg')
+      + tipSection('近一年进货价（同月同价合并）', costArr, 'kg')
       + (loading ? '<div class="empty" style="padding-top:6px">正在同步云端记录…</div>' : '');
   }
   /* 悬浮窗定位：按可视区自适应宽高，优先整块显示，空间不足则选空间更大的一侧并内部滚动 */
