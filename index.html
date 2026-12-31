@@ -4686,7 +4686,7 @@ button.sch-x.sch-x.sch-x svg{ width:8px; height:8px; display:block; color:#fff; 
             </div>
             <div class="wp-detail" id="purSubEdit">
               <div class="wp-detail-head">
-                <button class="btn" type="button" onclick="Purchase.saveAndBack()">← 保存并返回列表</button>
+                <button class="btn" type="button" id="purBackBtn" onclick="Purchase.saveAndBack()">← 保存并返回</button>
                 <b class="wp-detail-title" id="purTitle">进货单</b>
                 <span class="wp-detail-no" id="purNo"></span>
                 <span class="spacer"></span>
@@ -20142,6 +20142,9 @@ var Purchase = (function(){
     var st=$('purStatus'); if(st) st.value=statusTextOf(S.cur);
     var t=$('purTitle'); if(t) t.textContent=monthLabel(S.cur.month);
     var n=$('purNo'); if(n) n.textContent=S.cur.no||'';
+    /* 未入库 → 保存并返回；已入库（改单要先「入库」才生效）→ 直接返回，不存草稿 */
+    var bk=$('purBackBtn');
+    if(bk) bk.textContent=wasStocked(S.cur.no)?'← 返回':'← 保存并返回';
     if(!S.cur.items||!S.cur.items.length){
       S.cur.items=[{dt:(S.cur.month||monthNow())+'-01', name:'',qty:'',unit:'g',cost:'',amount:0}];
     }
@@ -20763,7 +20766,11 @@ var Purchase = (function(){
     S.cur.items=S.cur.items.filter(function(it){ return String(it.name||'').trim(); });
   }
   function saveDraft(){ persistDraft(false); }
-  function saveAndBack(){ persistDraft(true); }
+  function saveAndBack(){
+    /* 已入库的单据不能存草稿，按钮此时就是「返回」：直接回列表，改动不保存 */
+    if(S.cur && wasStocked(S.cur.no)){ S.cur=null; showSub('list'); return; }
+    persistDraft(true);
+  }
   function persistDraft(back){
     if(!S.cur) return;
     showMsg('');
