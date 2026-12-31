@@ -3279,7 +3279,10 @@ body{ --navw:0px; }
 /* 订单详情：输入框内右侧的「标准药」小胶囊（超长单行省略，悬停看全名） */
 .wp-tbl .wp-std{ max-width:72px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; line-height:18px; color:var(--neutral-4); background:#f1f2ee; border-radius:9px; padding:0 6px; pointer-events:auto; }
 /* 单价悬停：客户历史 / 其他成交 / 进货价 三档时间线 */
-.wp-price-tip{ position:fixed; z-index:9998; width:310px; max-height:380px; overflow:auto; background:#fff; border:1px solid var(--neutral-2); border-radius:10px; box-shadow:0 12px 34px rgba(13,59,31,.18); padding:10px 12px; display:none; font-size:12px; color:var(--neutral-6); }
+.wp-price-tip{ position:fixed; z-index:9998; width:310px; max-height:380px; overflow:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; background:#fff; border:1px solid var(--neutral-2); border-radius:10px; box-shadow:0 12px 34px rgba(13,59,31,.18); padding:10px 12px; display:none; font-size:12px; color:var(--neutral-6); }
+.wp-price-tip::-webkit-scrollbar{ width:6px; height:6px; }
+.wp-price-tip::-webkit-scrollbar-thumb{ background:rgba(13,59,31,.22); border-radius:3px; }
+.wp-price-tip::-webkit-scrollbar-track{ background:transparent; }
 .wp-price-tip h4{ margin:2px 0 6px; font-size:11px; font-weight:600; color:var(--neutral-4); letter-spacing:.03em; }
 .wp-price-tip .sec{ margin-bottom:8px; }
 .wp-price-tip .sec:last-child{ margin-bottom:0; }
@@ -17273,7 +17276,7 @@ var WPlan = (function(){
   }
 
   /* ================= 单价 Hover：三档价格历史 ================= */
-  var _tipCache = {}, _tipSeq = 0, _tipShow = false;
+  var _tipCache = {}, _tipSeq = 0, _tipShow = false, _tipHideT = null;
   function histDay(t){
     var s = String(t || '');
     var m = s.match(/\d{4}-\d{2}-\d{2}/);
@@ -17330,16 +17333,42 @@ var WPlan = (function(){
       + tipSection('历史进货价', costArr, 'kg')
       + (loading ? '<div class="empty" style="padding-top:6px">正在同步云端记录…</div>' : '');
   }
+  /* 悬浮窗定位：按可视区自适应宽高，优先整块显示，空间不足则选空间更大的一侧并内部滚动 */
   function placePriceTip(tip, el){
+    if(!tip || !el) return;
+    var vv = window.visualViewport;
+    var vw = Math.round(vv ? vv.width : window.innerWidth);
+    var vh = Math.round(vv ? vv.height : window.innerHeight);
+    var vTop = Math.round(vv ? (vv.offsetTop || 0) : 0);
     var r = el.getBoundingClientRect();
-    var w = tip.offsetWidth || 310, h = tip.offsetHeight || 120;
+    var w = Math.max(220, Math.min(320, vw - 16));
+    tip.style.width = w + 'px';
+    tip.style.maxHeight = 'none';
+    var contentH = tip.scrollHeight || tip.offsetHeight || 120;
     var left = r.right - w;
     if(left < 8) left = 8;
-    if(left + w > window.innerWidth - 8) left = window.innerWidth - w - 8;
-    var top = r.bottom + 8;
-    if(top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 8);
+    if(left + w > vw - 8) left = Math.max(8, vw - w - 8);
+    var belowTop = r.bottom + 8;
+    var spaceBelow = vh - 8 - belowTop;
+    var spaceAbove = r.top - 16;
+    var top, maxH;
+    if(contentH <= spaceBelow){
+      /* 下方能整块放下 */
+      top = belowTop; maxH = contentH;
+    }else if(contentH <= spaceAbove){
+      /* 上方能整块放下 */
+      top = r.top - 8 - contentH; maxH = contentH;
+    }else if(spaceBelow >= spaceAbove){
+      /* 两边都放不下：用空间更大的一侧，内容内部滚动 */
+      top = belowTop; maxH = Math.max(140, spaceBelow);
+    }else{
+      maxH = Math.max(140, spaceAbove);
+      top = Math.max(8, r.top - 8 - maxH);
+    }
+    tip.style.maxHeight = maxH + 'px';
     tip.style.left = left + 'px';
-    tip.style.top = top + 'px';
+    tip.style.top = (vTop + top) + 'px';
+    tip.style.bottom = 'auto';
   }
   /* 历史价单位判别参照（元/基础单位）：零售价 → 进货价/kg → 批发价/kg → 当前行单价
      ⚠ 参照价必须取「基础单位对应的规格」：大枣主单位是个、g 在子规格里时，
@@ -17359,6 +17388,14 @@ var WPlan = (function(){
     var drug = String(it.name).trim();
     var guest = String(curGuest() || '').trim();
     var tip = document.getElementById('wpPriceTip'); if(!tip) return;
+    if(_tipHideT){ clearTimeout(_tipHideT); _tipHideT = null; }
+    /* 悬浮窗挂到 body：避免被弹窗/表格容器裁切；鼠标可移入滚动查看全部记录 */
+    if(tip.parentNode !== document.body) document.body.appendChild(tip);
+    if(!tip._boundTip){
+      tip._boundTip = true;
+      tip.addEventListener('mouseenter', function(){ if(_tipHideT){ clearTimeout(_tipHideT); _tipHideT = null; } _tipShow = true; });
+      tip.addEventListener('mouseleave', function(){ priceLeave(); });
+    }
     _tipShow = true;
     var token = ++_tipSeq;
     var d = findDrug(drug) || (findDrugAll(drug) || [])[0] || null;
@@ -17394,9 +17431,14 @@ var WPlan = (function(){
     });
   }
   function priceLeave(){
-    _tipShow = false;
-    var tip = document.getElementById('wpPriceTip');
-    if(tip) tip.style.display = 'none';
+    if(_tipHideT) clearTimeout(_tipHideT);
+    /* 延迟隐藏：留出鼠标从输入框移到悬浮窗的时间，方便滚动查看 */
+    _tipHideT = setTimeout(function(){
+      _tipHideT = null;
+      _tipShow = false;
+      var tip = document.getElementById('wpPriceTip');
+      if(tip) tip.style.display = 'none';
+    }, 200);
   }
 
   /* ================= 药物详情侧栏（不打断开单） ================= */
