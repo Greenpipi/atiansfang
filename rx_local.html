@@ -12661,8 +12661,14 @@ function supaPushDrugs(){
       }
       seen[nm]=rows.length;
       /* 用 dmRowOfFull：含新增字段（日常打单价 / 产地 / 别名 / 多单位），
-         需先执行 supabase_new_tables.sql，否则云端会因未知列报错（错误被捕获并提示，本机不受影响）。 */
-      rows.push(dmRowOfFull(d));
+         需先执行 supabase_new_tables.sql，否则云端会因未知列报错（错误被捕获并提示，本机不受影响）。
+         🔴 2027-01-01：整表上传**绝不带 units（库存/规格）**。
+            旧页面/旧设备内存里的库存可能是扣减前的旧值，整表 upsert 会把
+            发药刚扣过的库存覆盖回去（当天 7 张处方扣减被 14:11 的整表推送冲掉）。
+            库存只允许 supaPushOneDrug / 进货 applyStock 这种「按药定向写」。 */
+      var row=dmRowOfFull(d);
+      delete row.units;
+      rows.push(row);
     }
     rows=rows.filter(Boolean);
     if(!rows.length){ console.warn('⛔ 没有有效药名，跳过整表上传'); return; }
@@ -12680,6 +12686,16 @@ function supaPushDrugs(){
 }
 /* 药价目录的唯一持久化目标是 Supabase drugs 表；本函数只重建索引并触发整表写库。 */
 function saveDrugsLS(){ buildIndex(); autoBackup(); supaPushDrugs(); }
+/* 单味药定向写入（含 units 库存 / 规格）：只改这一味，绝不覆盖别的药。
+   库存、规格、子规格价格这类字段只能走这里（整表推送已剔除 units）。 */
+function supaPushOneDrug(d){
+  if(!SUPA.on || !d || !String(d.n||'').trim()) return Promise.resolve();
+  return SUPA.q('drugs?on_conflict=name',{method:'POST',body:dmRowOfFull(d)})
+    .catch(function(e){
+      console.warn('单味药写库失败:',e&&e.message);
+      try{ supaSaveFail('库存/规格写库失败：'+((e&&e.message)||'网络错误')); }catch(e2){}
+    });
+}
 
 /* ---------- 新增药材 → 走真正的 INSERT 写进云端（2026-10-08 加）----------
    原来新增药材只能靠 supaPushDrugs() 的「整表 upsert」顺带写进去：
@@ -13087,7 +13103,9 @@ function dmAddSpec(idx){
   var d=drugsList[idx]; if(!d) return;
   if(!Array.isArray(d.un)) d.un=[];
   d.un.push({unit:'', amt:'', stock:'', cost:'', retail:'', daily:'', wp:'', sg:''});
-  saveDrugsLS(); renderDrugTable();
+  saveDrugsLS();
+  try{ supaPushOneDrug(d); }catch(e){ console.warn('新增规格写库失败:', e&&e.message); }
+  renderDrugTable();
   var s=dmSpecsOf(d).length-1;
   var tr=$('dmBody').querySelector('tr[data-i="'+idx+'"][data-s="'+s+'"]');
   if(!tr) return;
@@ -13106,7 +13124,9 @@ function dmDelSpec(idx, s){
   if(k>=0) d.un.splice(k,1);
   /* 墓碑：删掉的规格不再被计价/识别用上（只记这一个规格，不影响这味药其他单位） */
   markSpecDeleted(d.n, ut);
-  saveDrugsLS(); renderDrugTable();
+  saveDrugsLS();
+  try{ supaPushOneDrug(d); }catch(e){ console.warn('删除规格写库失败:', e&&e.message); }
+  renderDrugTable();
   toast('已删除规格「'+ut+'」');
 }
 function openDrugMaint(){ navGo('drug'); }
@@ -13878,6 +13898,8 @@ var Drug=(function(){
     delete d.gp;                     /* 客人专属价 → 改为「重要客人价格」，按客人维度存 DOCTORS */
     d.st=d.st||'';
     saveDrugsLS(); renderDrugTable(); renderDrugList();
+    /* 详情里改了多单位/库存：整表上传不带 units，必须单味定向写 */
+    try{ supaPushOneDrug(d); }catch(eSv){ console.warn('详情保存写库失败:', eSv&&eSv.message); }
     if(oldName && oldName!==d.n && SUPA.on){
       /* 旧名那一行必须删掉，否则刷新时云端又会把它拉回来（变成两条同名药） */
       SUPA.q('drugs?name=eq.'+encodeURIComponent(oldName),{method:'DELETE'}).catch(function(){});
@@ -14578,6 +14600,8 @@ function dmCommit(td,tr){
       d.py=genPinyin(d.n);
       unmarkDrugDeleted(d.n);              /* 用户手工又叫回这个名字 → 拆墓碑，允许识别命中 */
       saveDrugsLS();
+      /* 整表上传不含 units：改名后的新记录要单独写一次，库存/规格才跟得过去 */
+      if(!d.__new){ try{ supaPushOneDrug(d); }catch(eN){ console.warn('改名写库失败:', eN&&eN.message); } }
       td.classList.remove('dm-editing'); renderDrugTable();
       toast('已保存「'+d.n+'」');
       if(d.__new){
@@ -14614,7 +14638,9 @@ function dmCommit(td,tr){
       var tdSg=tr.querySelector('td[data-f="sg"]'); if(tdSg) dmCellText(tdSg, dmCellVal(d,'sg',s));
     }
     if(f==='bp' || f==='wp') dmRowLow(tr, d, s);   /* 批发价低于建议价 → 橙色加粗，随改随更新 */
-    saveDrugsLS();                        /* 本机落盘 + 云端（防抖整表上传） */
+    saveDrugsLS();                        /* 本机落盘 + 云端（防抖整表上传，整表不含 units） */
+    /* 库存 / 规格改动不在整表上传里，必须单味定向写，否则只改了本机 */
+    if(f==='st' || f==='u' || s>0){ try{ supaPushOneDrug(d); }catch(eU){ console.warn('单味药写库失败:', eU&&eU.message); } }
   }catch(err){
     dmBadCell(td,inp,'保存失败：'+((err&&err.message)||err));
     return;
